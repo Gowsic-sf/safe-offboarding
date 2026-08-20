@@ -1,0 +1,408 @@
+<template>
+    <c-offboarding-toast-container></c-offboarding-toast-container>
+    <div class="console">
+        <header class="console-header">
+            <div class="header-text">
+                <h1 class="console-title">Migrate User</h1>
+                <p class="console-subtitle">
+                    Pick a source and target user, then use the tabs below to migrate records/access and the
+                    source user's own permissions separately.
+                </p>
+            </div>
+        </header>
+
+        <div class="picker-row">
+            <lightning-record-picker
+                label="Source user"
+                placeholder="Search for a user…"
+                object-api-name="User"
+                value={sourceUserId}
+                onchange={handleSourceChange}
+                disabled={isScanRunning}
+                class="user-picker"
+            ></lightning-record-picker>
+            <lightning-icon icon-name="utility:forward" size="small" class="arrow-icon"></lightning-icon>
+            <lightning-record-picker
+                label="Target user"
+                placeholder="Search for a user…"
+                object-api-name="User"
+                value={targetUserId}
+                onchange={handleTargetChange}
+                disabled={isScanRunning}
+                class="user-picker"
+            ></lightning-record-picker>
+        </div>
+
+        <template if:true={sameUserSelected}>
+            <p class="same-user-error">Source and target must be different users.</p>
+        </template>
+
+        <template if:false={bothUsersSelected}>
+            <p class="empty-state">Select a source and a target user above to continue.</p>
+        </template>
+
+        <template if:true={bothUsersSelected}>
+            <lightning-tabset class="migration-tabset">
+                <lightning-tab label="Migration Checklist">
+                    <div class="content-columns">
+                        <div class="main-column">
+                            <lightning-button
+                                label={startScanLabel}
+                                variant="brand"
+                                icon-name="utility:search"
+                                onclick={handleStartScan}
+                                disabled={startScanDisabled}
+                                class="start-scan-button"
+                            ></lightning-button>
+
+                            <template if:true={isViewingHistory}>
+                                <div class="viewing-history-banner">
+                                    <span>Viewing a past comparison scan - read only.</span>
+                                    <lightning-button
+                                        label="Back to Current Scan"
+                                        variant="neutral"
+                                        onclick={handleReturnToCurrentScan}
+                                        class="back-to-current-button"
+                                    ></lightning-button>
+                                </div>
+                            </template>
+
+                            <template if:true={hasRequest}>
+                                <div class="status-row">
+                                    <span class={statusMeta.cssClass}>
+                                        <lightning-icon icon-name={statusMeta.icon} size="x-small" class="status-icon"></lightning-icon>
+                                        <span>{statusMeta.label}</span>
+                                    </span>
+                                    <template if:true={requestStatus}>
+                                        <span class="status-count">{requestStatus.totalFindings} finding(s)</span>
+                                    </template>
+                                    <template if:true={hasFeasibilityRows}>
+                                        <span class="status-count status-count-pass">{possibleRows.length} possible to migrate</span>
+                                        <span class="status-count status-count-neutral">{notPossibleRows.length} need manual review</span>
+                                    </template>
+                                </div>
+                            </template>
+
+                            <template if:true={showResults}>
+                                <template if:false={hasFeasibilityRows}>
+                                    <p class="empty-state">
+                                        Nothing open needs migrating for this source user - either there's nothing to
+                                        find, or everything is already resolved or ignored.
+                                    </p>
+                                </template>
+
+                                <template if:true={hasFeasibilityRows}>
+                                    <div class="results-header">
+                                        <h2 class="results-title">Migration Checklist</h2>
+                                        <div class="results-actions">
+                                            <lightning-button
+                                                label={selectAllLabel}
+                                                variant="neutral"
+                                                onclick={handleToggleSelectAll}
+                                                class="select-all-button"
+                                            ></lightning-button>
+                                            <lightning-button
+                                                label={migrateButtonLabel}
+                                                variant="brand"
+                                                icon-name="utility:forward"
+                                                onclick={handleMigrateSelected}
+                                                disabled={migrateDisabled}
+                                                class="migrate-button"
+                                            ></lightning-button>
+                                        </div>
+                                    </div>
+
+                                    <ul class="feasibility-list">
+                                        <template for:each={feasibilityRows} for:item="row">
+                                            <li key={row.rowKey} class="feasibility-row">
+                                                <template if:true={row.showCheckbox}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={row.isSelected}
+                                                        data-row-key={row.rowKey}
+                                                        onchange={handleToggleRow}
+                                                        class="row-checkbox"
+                                                    />
+                                                </template>
+                                                <template if:true={row.isRevertible}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={row.isRevertSelected}
+                                                        data-row-key={row.rowKey}
+                                                        onchange={handleToggleRevertRow}
+                                                        class="row-checkbox revert-checkbox"
+                                                        title="Select to revert"
+                                                    />
+                                                </template>
+                                                <template if:false={row.showCheckbox}>
+                                                    <template if:false={row.isRevertible}>
+                                                        <span class="checkbox-placeholder"></span>
+                                                    </template>
+                                                </template>
+
+                                                <div class="feasibility-text">
+                                                    <p class="feasibility-label">{row.checkLabel} · {row.objectLabel}</p>
+                                                    <p class="feasibility-meta">
+                                                        {row.layer} layer ·
+                                                        <template if:true={row.canBrowseRecords}>
+                                                            <button
+                                                                type="button"
+                                                                class="record-count-link"
+                                                                data-object-api-name={row.browseObjectApiName}
+                                                                data-filter-field={row.browseFilterField}
+                                                                data-label={row.checkLabel}
+                                                                onclick={handleOpenRecordBrowser}
+                                                            >{row.recordCount} record(s)</button>
+                                                        </template>
+                                                        <template if:false={row.canBrowseRecords}>
+                                                            {row.recordCount} record(s)
+                                                        </template>
+                                                    </p>
+                                                    <template if:true={row.reason}>
+                                                        <p class="reason-note">
+                                                            <lightning-icon icon-name="utility:info" size="xx-small"></lightning-icon>
+                                                            {row.reason}
+                                                        </p>
+                                                    </template>
+                                                    <template if:true={row.accessWarning}>
+                                                        <p class="access-warning-note">
+                                                            <lightning-icon icon-name="utility:warning" size="xx-small"></lightning-icon>
+                                                            {row.accessWarning}
+                                                        </p>
+                                                    </template>
+                                                    <template if:true={row.alreadyPlannedLabel}>
+                                                        <p class="already-planned-note">{row.alreadyPlannedLabel}</p>
+                                                    </template>
+                                                </div>
+
+                                                <span class={row.possibleCssClass}>{row.possibleLabel}</span>
+                                            </li>
+                                        </template>
+                                    </ul>
+
+                                    <template if:true={revertibleRows.length}>
+                                        <div class="results-header revert-header">
+                                            <h2 class="results-title">Revert Migrated Items</h2>
+                                            <div class="results-actions">
+                                                <lightning-button
+                                                    label={selectAllRevertLabel}
+                                                    variant="neutral"
+                                                    onclick={handleToggleSelectAllRevert}
+                                                    class="select-all-revert-button"
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    label={revertSelectedButtonLabel}
+                                                    variant="destructive"
+                                                    icon-name="utility:undo"
+                                                    onclick={handleRevertSelected}
+                                                    disabled={revertSelectedDisabled}
+                                                    class="revert-selected-button"
+                                                ></lightning-button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </template>
+                            </template>
+                        </div>
+
+                        <div class="history-column">
+                            <h2 class="history-title">Scan History</h2>
+                            <p class="history-subtitle">
+                                Every comparison scan run for this exact source/target pair, newest first.
+                            </p>
+                            <c-offboarding-scan-history
+                                user-id={sourceUserId}
+                                target-user-id={targetUserId}
+                                refresh-token={historyRefreshToken}
+                                selected-request-id={displayedRequestId}
+                                onselectrequest={handleSelectHistoryRequest}
+                                onoffboardingtoast={handleChildToast}
+                            ></c-offboarding-scan-history>
+
+                            <h2 class="history-title action-history-title">Action History</h2>
+                            <p class="history-subtitle">
+                                Every migrated record/access change for the source user, across every past
+                                comparison - not just this one.
+                            </p>
+                            <c-offboarding-action-history
+                                user-id={sourceUserId}
+                                refresh-token={historyRefreshToken}
+                                onactionexecuted={handleActionHistoryChanged}
+                                onoffboardingtoast={handleChildToast}
+                            ></c-offboarding-action-history>
+                        </div>
+                    </div>
+                </lightning-tab>
+
+                <lightning-tab label="Permissions & Access">
+                    <div class="content-columns">
+                        <div class="main-column">
+                            <p class="console-subtitle tab-intro">
+                                What the source user themselves holds - Permission Sets, Permission Set Groups,
+                                Permission Set Licenses, and Public Group/Queue membership. This only adds to the
+                                target; nothing is removed from the source.
+                            </p>
+                            <lightning-button
+                                label={comparePermissionsLabel}
+                                variant="brand"
+                                icon-name="utility:search"
+                                onclick={handleComparePermissions}
+                                disabled={comparePermissionsDisabled}
+                                class="compare-permissions-button"
+                            ></lightning-button>
+
+                            <template if:true={isFirstComparePermissions}>
+                                <div class="loading-container">
+                                    <lightning-spinner alternative-text="Comparing permissions" size="small"></lightning-spinner>
+                                </div>
+                            </template>
+
+                            <template if:true={hasComparedPermissions}>
+                                <template if:false={hasPermissionRows}>
+                                    <p class="empty-state">
+                                        The source user has no permission sets, licenses, or group/queue membership to
+                                        compare.
+                                    </p>
+                                </template>
+
+                                <template if:true={hasPermissionRows}>
+                                    <div class="results-header">
+                                        <h2 class="results-title">Permissions Checklist</h2>
+                                        <div class="results-actions">
+                                            <lightning-button
+                                                label={selectAllPermissionsLabel}
+                                                variant="neutral"
+                                                onclick={handleToggleSelectAllPermissions}
+                                                class="select-all-permissions-button"
+                                            ></lightning-button>
+                                            <lightning-button
+                                                label={migratePermissionsButtonLabel}
+                                                variant="brand"
+                                                icon-name="utility:forward"
+                                                onclick={handleMigrateSelectedPermissions}
+                                                disabled={migratePermissionsDisabled}
+                                                class="migrate-permissions-button"
+                                            ></lightning-button>
+                                        </div>
+                                    </div>
+
+                                    <ul class="feasibility-list">
+                                        <template for:each={permissionRows} for:item="row">
+                                            <li key={row.rowKey} class="feasibility-row">
+                                                <template if:true={row.showCheckbox}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={row.isSelected}
+                                                        data-row-key={row.rowKey}
+                                                        onchange={handleTogglePermissionRow}
+                                                        class="row-checkbox"
+                                                    />
+                                                </template>
+                                                <template if:true={row.isRevertible}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={row.isRevertSelected}
+                                                        data-row-key={row.rowKey}
+                                                        onchange={handleToggleRevertPermissionRow}
+                                                        class="row-checkbox revert-checkbox"
+                                                        title="Select to revert"
+                                                    />
+                                                </template>
+                                                <template if:false={row.showCheckbox}>
+                                                    <template if:false={row.isRevertible}>
+                                                        <span class="checkbox-placeholder"></span>
+                                                    </template>
+                                                </template>
+
+                                                <div class="feasibility-text">
+                                                    <p class="feasibility-label">{row.category} · {row.label}</p>
+                                                    <template if:true={row.reason}>
+                                                        <p class="reason-note">
+                                                            <lightning-icon icon-name="utility:info" size="xx-small"></lightning-icon>
+                                                            {row.reason}
+                                                        </p>
+                                                    </template>
+                                                    <template if:true={row.alreadyOnTargetLabel}>
+                                                        <p class="already-planned-note">{row.alreadyOnTargetLabel}</p>
+                                                    </template>
+                                                    <template if:true={row.isRevertible}>
+                                                        <p class="already-planned-note">Granted by this tool - can be reverted below.</p>
+                                                    </template>
+                                                </div>
+
+                                                <span class={row.possibleCssClass}>{row.possibleLabel}</span>
+                                            </li>
+                                        </template>
+                                    </ul>
+
+                                    <template if:true={revertiblePermissionRows.length}>
+                                        <div class="results-header revert-header">
+                                            <h2 class="results-title">Revert Granted Permissions</h2>
+                                            <div class="results-actions">
+                                                <lightning-button
+                                                    label={selectAllRevertPermissionsLabel}
+                                                    variant="neutral"
+                                                    onclick={handleToggleSelectAllRevertPermissions}
+                                                    class="select-all-revert-permissions-button"
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    label={revertSelectedPermissionsButtonLabel}
+                                                    variant="destructive"
+                                                    icon-name="utility:undo"
+                                                    onclick={handleRevertSelectedPermissions}
+                                                    disabled={revertSelectedPermissionsDisabled}
+                                                    class="revert-selected-permissions-button"
+                                                ></lightning-button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </template>
+                            </template>
+                        </div>
+
+                        <div class="history-column">
+                            <h2 class="history-title">Permission Grant History</h2>
+                            <p class="history-subtitle">
+                                Every permission/membership granted for this source/target pair, across every
+                                past comparison - not just this one.
+                            </p>
+                            <c-offboarding-permission-history
+                                source-user-id={sourceUserId}
+                                target-user-id={targetUserId}
+                                refresh-token={permissionHistoryRefreshToken}
+                                ongrantreverted={handleGrantHistoryChanged}
+                                onoffboardingtoast={handleChildToast}
+                            ></c-offboarding-permission-history>
+                        </div>
+                    </div>
+                </lightning-tab>
+            </lightning-tabset>
+        </template>
+
+        <template if:true={pendingConfirm}>
+            <div class="delete-confirm-overlay">
+                <div class="delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+                    <div class="delete-confirm-header">
+                        <lightning-icon icon-name="utility:warning" size="small" variant="warning"></lightning-icon>
+                        <h2 id="confirm-title" class="delete-confirm-title">{pendingConfirm.title}</h2>
+                    </div>
+                    <p class="delete-confirm-message">{pendingConfirm.message}</p>
+                    <div class="delete-confirm-actions">
+                        <lightning-button
+                            label="Cancel"
+                            variant="neutral"
+                            onclick={handleCancelConfirm}
+                            class="delete-cancel-button"
+                        ></lightning-button>
+                        <lightning-button
+                            label={pendingConfirm.confirmLabel}
+                            variant={pendingConfirm.confirmVariant}
+                            onclick={handleConfirmProceed}
+                            class="delete-confirm-button"
+                        ></lightning-button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

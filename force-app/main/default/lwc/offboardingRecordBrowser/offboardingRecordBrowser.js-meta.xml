@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Safe Offboarding Record Browser</masterLabel>
+    <description>Generic, describe-driven record browser opened in a new tab from a finding's record count - shows Id/Name by default, lets an admin add fields by API name and export to CSV. Standalone page, not embedded by any other component.</description>
+    <targets>
+        <target>lightning__AppPage</target>
+        <target>lightning__HomePage</target>
+        <target>lightning__RecordPage</target>
+    </targets>
+</LightningComponentBundle>

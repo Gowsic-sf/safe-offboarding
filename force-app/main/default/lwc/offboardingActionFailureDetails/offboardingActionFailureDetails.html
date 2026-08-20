@@ -1,0 +1,77 @@
+<template>
+    <div class="details">
+        <template if:false={hasActionId}>
+            <p class="empty-state">No action was specified.</p>
+        </template>
+
+        <template if:true={hasActionId}>
+            <header class="details-header">
+                <h1 class="details-title">Failed Records</h1>
+                <template if:true={contextLabel}>
+                    <p class="details-subtitle">{contextLabel}</p>
+                </template>
+            </header>
+
+            <template if:true={errorMessage}>
+                <div class="error-banner">
+                    <lightning-icon icon-name="utility:error" size="x-small" variant="error"></lightning-icon>
+                    <span>{errorMessage}</span>
+                </div>
+            </template>
+
+            <div class="toolbar">
+                <span class="row-count">{rawRows.length} record(s) failed</span>
+                <lightning-button
+                    label="Export CSV"
+                    variant="neutral"
+                    icon-name="utility:download"
+                    onclick={handleExportCsv}
+                    disabled={exportDisabled}
+                    class="export-button"
+                ></lightning-button>
+            </div>
+
+            <template if:true={isLoading}>
+                <div class="loading-container">
+                    <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+                </div>
+            </template>
+
+            <template if:true={hasLoaded}>
+                <template if:false={hasRows}>
+                    <p class="empty-state">No structured failure detail is available for this action.</p>
+                </template>
+
+                <template if:true={hasRows}>
+                    <div class="table-wrapper">
+                        <table class="failure-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Object</th>
+                                    <th scope="col">Record Id</th>
+                                    <th scope="col">Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={rows} for:item="row">
+                                    <tr key={row.key}>
+                                        <td>{row.objectApiName}</td>
+                                        <td>
+                                            <template if:true={row.recordUrl}>
+                                                <a href={row.recordUrl} target="_blank" rel="noopener noreferrer">{row.recordId}</a>
+                                            </template>
+                                            <template if:false={row.recordUrl}>
+                                                {row.recordId}
+                                            </template>
+                                        </td>
+                                        <td class="reason-cell">{row.reason}</td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </template>
+            </template>
+        </template>
+    </div>
+</template>

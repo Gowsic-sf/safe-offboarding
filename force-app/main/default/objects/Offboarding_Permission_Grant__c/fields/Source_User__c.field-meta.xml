@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Source_User__c</fullName>
+    <label>Source User</label>
+    <description>The user this permission/membership was copied from.</description>
+    <type>Lookup</type>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Offboarding Permission Grants (Source)</relationshipLabel>
+    <relationshipName>Offboarding_Permission_Grants_Source</relationshipName>
+    <required>false</required>
+    <deleteConstraint>SetNull</deleteConstraint>
+</CustomField>

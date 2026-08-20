@@ -1,0 +1,1641 @@
+<!doctype html>
+<html lang="en" data-palette="#2a78d6">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Safe Offboarding — full implementation plan</title>
+    <style>
+      .viz-root {
+        color-scheme: light;
+        --surface-1: #fcfcfb;
+        --plane: #f9f9f7;
+        --text-primary: #0b0b0b;
+        --text-secondary: #52514e;
+        --muted: #898781;
+        --grid: #e1e0d9;
+        --baseline: #c3c2b7;
+        --border: rgba(11, 11, 11, 0.1);
+        --fill: #2a78d6;
+        --good: #0ca30c;
+        --warning: #fab219;
+        --critical: #d03b3b;
+        --code-bg: rgba(42, 120, 214, 0.09);
+        --pre-bg: #f4f4f1;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:where(:not([data-theme="light"])) .viz-root {
+          color-scheme: dark;
+          --surface-1: #1a1a19;
+          --plane: #0d0d0d;
+          --text-primary: #ffffff;
+          --text-secondary: #c3c2b7;
+          --muted: #898781;
+          --grid: #2c2c2a;
+          --baseline: #383835;
+          --border: rgba(255, 255, 255, 0.1);
+          --fill: #3987e5;
+          --code-bg: rgba(57, 135, 229, 0.16);
+          --pre-bg: #141413;
+        }
+      }
+      :root[data-theme="dark"] .viz-root {
+        color-scheme: dark;
+        --surface-1: #1a1a19;
+        --plane: #0d0d0d;
+        --text-primary: #ffffff;
+        --text-secondary: #c3c2b7;
+        --muted: #898781;
+        --grid: #2c2c2a;
+        --baseline: #383835;
+        --border: rgba(255, 255, 255, 0.1);
+        --fill: #3987e5;
+        --code-bg: rgba(57, 135, 229, 0.16);
+        --pre-bg: #141413;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--plane, #f9f9f7);
+      }
+      .viz-root {
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        background: var(--plane);
+        color: var(--text-primary);
+        min-height: 100vh;
+        padding: 40px 28px 72px;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 1140px;
+        margin: 0 auto;
+      }
+      .eyebrow {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      h1 {
+        font-size: 29px;
+        line-height: 1.2;
+        margin: 10px 0 8px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .sub {
+        font-size: 15px;
+        line-height: 1.58;
+        color: var(--text-secondary);
+        max-width: 80ch;
+        margin: 0;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 50px 0 6px;
+        font-weight: 650;
+        letter-spacing: -0.005em;
+        padding-top: 16px;
+        border-top: 1px solid var(--grid);
+      }
+      h2:first-of-type {
+        border-top: none;
+        padding-top: 0;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 26px 0 9px;
+        font-weight: 640;
+      }
+      .note {
+        font-size: 13.5px;
+        color: var(--text-secondary);
+        margin: 0 0 18px;
+        max-width: 84ch;
+        line-height: 1.62;
+      }
+      .note strong {
+        color: var(--text-primary);
+        font-weight: 600;
+      }
+      .card {
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12.5px;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+      pre {
+        background: var(--pre-bg);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 14px 16px;
+        overflow-x: auto;
+        margin: 10px 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12.5px;
+        line-height: 1.6;
+        color: var(--text-primary);
+      }
+      pre code {
+        background: none;
+        padding: 0;
+        white-space: pre;
+      }
+
+      .lede {
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--fill);
+        border-radius: 12px;
+        padding: 20px 22px;
+        margin: 26px 0 8px;
+      }
+      .lede.warn {
+        border-left-color: var(--warning);
+      }
+      .lede.good {
+        border-left-color: var(--good);
+      }
+      .lede.crit {
+        border-left-color: var(--critical);
+      }
+      .lede h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 650;
+      }
+      .lede p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.65;
+        color: var(--text-secondary);
+      }
+      .lede p + p {
+        margin-top: 10px;
+      }
+      .lede strong {
+        color: var(--text-primary);
+        font-weight: 600;
+      }
+
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 24px 0 8px;
+      }
+      .kpi {
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 18px;
+      }
+      .kpi b {
+        display: block;
+        font-size: 10.5px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 600;
+        margin-bottom: 7px;
+      }
+      .kpi .v {
+        font-size: 30px;
+        font-weight: 650;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+      .kpi .d {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 6px;
+        line-height: 1.45;
+      }
+      .kpi.hero .v {
+        color: var(--fill);
+      }
+
+      .tblscroll {
+        overflow-x: auto;
+        border-radius: 12px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+      }
+      thead th {
+        text-align: left;
+        font-weight: 600;
+        font-size: 10.5px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding: 13px 8px 9px;
+        border-bottom: 1px solid var(--baseline);
+        vertical-align: bottom;
+      }
+      tbody td {
+        padding: 11px 8px;
+        border-bottom: 1px solid var(--grid);
+        vertical-align: top;
+        line-height: 1.5;
+      }
+      thead th:first-child,
+      tbody td:first-child {
+        padding-left: 16px;
+      }
+      thead th:last-child,
+      tbody td:last-child {
+        padding-right: 16px;
+      }
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+      tbody tr.grp td {
+        background: color-mix(in srgb, var(--fill) 8%, transparent);
+        font-weight: 650;
+        font-size: 11px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 8px 16px;
+      }
+      tbody tr.grp.hard td {
+        background: color-mix(in srgb, var(--warning) 16%, transparent);
+      }
+      .blk {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+      }
+
+      .phases {
+        padding: 20px 22px;
+      }
+      .phases .ct {
+        font-size: 15px;
+        font-weight: 640;
+        margin: 0 0 3px;
+      }
+      .phases .cs {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin: 0 0 18px;
+        line-height: 1.5;
+      }
+      .prow {
+        display: grid;
+        grid-template-columns: 265px 1fr;
+        gap: 14px;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .prow .pl {
+        font-size: 12.5px;
+        color: var(--text-secondary);
+        text-align: right;
+        line-height: 1.35;
+      }
+      .prow .pl b {
+        display: block;
+        color: var(--text-primary);
+        font-weight: 640;
+        font-size: 13px;
+      }
+      .pwrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .pbar {
+        height: 14px;
+        border-radius: 4px;
+        background: var(--fill);
+      }
+      .pbar.spike {
+        background: var(--warning);
+      }
+      .pbar.hard {
+        background: var(--critical);
+      }
+      .pval {
+        font-size: 12.5px;
+        font-weight: 640;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .paxis {
+        grid-column: 2;
+        border-top: 1px solid var(--baseline);
+        margin-top: 2px;
+        padding-top: 5px;
+        font-size: 11.5px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+      }
+      .lgd {
+        display: flex;
+        gap: 18px;
+        font-size: 11.5px;
+        color: var(--text-secondary);
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--grid);
+      }
+      .lgd span i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        margin-right: 5px;
+        vertical-align: middle;
+      }
+
+      ol.steps {
+        counter-reset: s;
+        list-style: none;
+        padding: 0;
+        margin: 8px 0 0;
+      }
+      ol.steps li {
+        counter-increment: s;
+        position: relative;
+        padding: 0 0 0 36px;
+        margin-bottom: 16px;
+        font-size: 13.5px;
+        line-height: 1.62;
+        color: var(--text-secondary);
+      }
+      ol.steps li::before {
+        content: counter(s);
+        position: absolute;
+        left: 0;
+        top: -1px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--fill);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 650;
+        display: grid;
+        place-items: center;
+      }
+      ol.steps b {
+        display: block;
+        color: var(--text-primary);
+        font-size: 13.5px;
+        font-weight: 640;
+        margin-bottom: 3px;
+      }
+
+      ul.chk {
+        list-style: none;
+        padding: 0;
+        margin: 8px 0 0;
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--text-secondary);
+      }
+      ul.chk li {
+        padding-left: 24px;
+        position: relative;
+        margin-bottom: 9px;
+      }
+      ul.chk li::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 5px;
+        width: 11px;
+        height: 11px;
+        border: 1.5px solid var(--baseline);
+        border-radius: 3px;
+      }
+      ul.chk li b {
+        color: var(--text-primary);
+        font-weight: 600;
+      }
+
+      footer {
+        margin-top: 50px;
+        padding-top: 20px;
+        border-top: 1px solid var(--grid);
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+      footer a {
+        color: var(--text-secondary);
+      }
+      @media (max-width: 900px) {
+        .kpis {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="viz-root">
+      <div class="wrap">
+        <div class="eyebrow">
+          Implementation plan · full scope, free listing · August 2026
+        </div>
+        <h1>Safe Offboarding — complete build plan</h1>
+        <p class="sub">
+          A managed package that finds everywhere a departing user is referenced
+          across data <em>and</em> metadata, remediates it safely, and blocks
+          deactivation until it's clean. Full scope in v1, listed free.
+        </p>
+
+        <div class="kpis">
+          <div class="kpi hero">
+            <b>Scanners</b>
+            <div class="v">22</div>
+            <div class="d">
+              16 native SOQL + 6 metadata. Existing AppExchange tools cover one.
+            </div>
+          </div>
+          <div class="kpi">
+            <b>Build time</b>
+            <div class="v">~17 wks</div>
+            <div class="d">Part-time, solo, Claude writing the code.</div>
+          </div>
+          <div class="kpi">
+            <b>Cash cost</b>
+            <div class="v">$0</div>
+            <div class="d">
+              Free apps pay no security review fee. No DAST needed.
+            </div>
+          </div>
+          <div class="kpi">
+            <b>To live listing</b>
+            <div class="v">7–10 mo</div>
+            <div class="d">
+              Including 3–5 months of review with one resubmission.
+            </div>
+          </div>
+        </div>
+
+        <div class="lede good">
+          <h3>What full scope changes — and what it doesn't</h3>
+          <p>
+            <strong>It doesn't add cost.</strong> Free apps have no security
+            review fee regardless of complexity. And critically, your callouts
+            go to the <em>subscriber's own org</em> — not a service you host —
+            so there's <strong>no DAST scan</strong> and no external
+            infrastructure to defend. The review stays free and stays a code
+            review.
+          </p>
+          <p>
+            <strong>It does add about five weeks and one install step.</strong>
+            The metadata layer needs a Named Credential, which means the
+            subscriber has to populate a principal after installing. That's a
+            guided setup wizard, not a blocker — but your install is no longer
+            one-click, so build the wizard properly.
+          </p>
+          <p>
+            <strong>On the business model:</strong> giving everything away means
+            monetising later has to come from somewhere else — a second product,
+            a paid tier built on different value (scheduled/recurring scans,
+            multi-org, historical analytics, an API), or consulting
+            pull-through. Worth deciding deliberately rather than by default,
+            but it doesn't change anything below.
+          </p>
+        </div>
+
+        <h2>Step 0 — Three spikes before you write anything</h2>
+        <p class="note">
+          Each is an afternoon in a scratch org. Each changes the plan if it
+          comes back wrong. The third one is the most important — it determines
+          whether phase 4 is two weeks or four.
+        </p>
+        <ol class="steps">
+          <li>
+            <b>Is <code>Dashboard.RunningUserId</code> SOQL-queryable?</b>
+            <code>Dashboard</code> is a read-only queryable object but I could
+            not confirm that field is exposed. Run
+            <code>SELECT Id, Title, RunningUserId FROM Dashboard LIMIT 1</code>.
+            If it fails, fall back to Metadata API retrieve of the
+            <code>Dashboard</code> type — which you're building anyway, so it's
+            a routing change not a scope cut.
+          </li>
+          <li>
+            <b>How expensive is the ownership scan?</b> Iterate
+            <code>Schema.getGlobalDescribe()</code>, keep queryable objects with
+            an <code>OwnerId</code> field, count them. A mature org has 400–900.
+            You get <strong>100 SOQL queries per transaction</strong>, so this
+            number sets your chunk size and how many Queueable iterations a full
+            scan needs.
+          </li>
+          <li>
+            <b>Can Tooling API return email alert <em>recipients</em>?</b>
+            <code>WorkflowAlert</code> is a Tooling object, but there's an open
+            IdeaExchange asking Salesforce to expose recipients — which suggests
+            it can't. Try <code>SELECT Id, Name FROM WorkflowAlert</code> via
+            Tooling REST and inspect the available fields.
+            <strong
+              >If recipients aren't there, every workflow-adjacent scanner
+              routes through Metadata API retrieve</strong
+            >, which is the slower, zip-parsing path. Know this before you
+            estimate phase 4.
+          </li>
+        </ol>
+
+        <h2>Step 1 — Environment setup</h2>
+        <ol class="steps">
+          <li>
+            <b>Join the Partner Program, get your Partner Business Org</b> Sign
+            the SPPA at partners.salesforce.com. The PBO is a free 12-month
+            Enterprise Edition org. Enable <strong>Dev Hub</strong>,
+            <strong>Environment Hub</strong> and the
+            <strong>License Management App</strong> — all free.
+          </li>
+          <li>
+            <b>Register your namespace</b> Create a Developer Edition org via
+            Environment Hub, register a namespace (e.g. <code>sfoff</code>),
+            link it to Dev Hub. <strong>Irreversible</strong> — it prefixes
+            every API name forever.
+          </li>
+          <li>
+            <b>Scaffold and version-control</b>
+            <pre><code>sf project generate --name safe-offboarding
+cd safe-offboarding
+# set namespace in sfdx-project.json
+sf org create scratch -f config/project-scratch-def.json -a dev -d 30
+sf plugins install code-analyzer
+git init</code></pre>
+          </li>
+        </ol>
+
+        <h2>Step 2 — Data model</h2>
+        <p class="note">
+          Six custom objects. Keep it tight — every extra object is more for the
+          reviewer to read and more permission surface to maintain.
+        </p>
+        <div class="card tblscroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Object</th>
+                <th>Purpose</th>
+                <th>Key fields</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono"><b>Offboarding_Request__c</b></td>
+                <td>One per departing user. Parent record.</td>
+                <td class="mono">
+                  User__c (Lookup User) · Status__c
+                  (Draft/Scanning/Scanned/Remediating/Complete/Failed) ·
+                  Scan_Started__c · Scan_Completed__c · Total_Findings__c ·
+                  Blocking_Findings__c · Deactivation_Blocked__c ·
+                  Requested_By__c
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>Offboarding_Finding__c</b></td>
+                <td>One per reference type found. Master-detail to Request.</td>
+                <td class="mono">
+                  Reference_Type__c · Layer__c (Data/Config/Metadata) ·
+                  Object_API_Name__c · Record_Count__c · Is_Blocking__c ·
+                  Status__c (Open/Planned/Resolved/Ignored) · Detail_JSON__c
+                  (Long Text 32k) · Sample_Ids__c
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>Offboarding_Action__c</b></td>
+                <td>
+                  A planned or executed remediation. Master-detail to Finding.
+                </td>
+                <td class="mono">
+                  Action_Type__c (Reassign/Remove/Replace/Ignore) ·
+                  Target_User__c · Target_Queue__c · Status__c ·
+                  Records_Affected__c · Error_Message__c · Executed_At__c
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>Offboarding_Log__c</b></td>
+                <td>Immutable audit trail — your evidence artifact.</td>
+                <td class="mono">
+                  Offboarding_Request__c (MD) · Timestamp__c · Actor__c ·
+                  Event__c · Detail__c (Long Text)
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>Offboarding_Scanner__mdt</b></td>
+                <td>
+                  Custom metadata. Admins enable/disable scanners and set which
+                  block, without a package upgrade.
+                </td>
+                <td class="mono">
+                  Scanner_Class__c · Label · Is_Enabled__c · Is_Blocking__c ·
+                  Layer__c · Sort_Order__c
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>Offboarding_Config__c</b></td>
+                <td>
+                  Hierarchy custom setting. Named Credential name, retrieve
+                  batch size, callout toggles.
+                </td>
+                <td class="mono">
+                  Named_Credential_Name__c · Metadata_Scan_Enabled__c ·
+                  Retrieve_Chunk_Size__c
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Step 3 — The full scanner catalogue</h2>
+        <p class="note">
+          Twenty-two checks across three layers. <strong>Blocking</strong> means
+          deactivation is refused until resolved. The metadata layer is what
+          nothing else on AppExchange does — and it's where the silent breakage
+          actually lives.
+        </p>
+
+        <div class="card tblscroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Reference type</th>
+                <th>How you find it</th>
+                <th>Blocks</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="grp">
+                <td colspan="4">Data layer — native SOQL, no callouts</td>
+              </tr>
+              <tr>
+                <td>1</td>
+                <td><b>Record ownership</b></td>
+                <td class="mono">
+                  Describe-driven: queryable objects with <code>OwnerId</code>,
+                  then
+                  <code
+                    >SELECT COUNT() FROM &lt;obj&gt; WHERE OwnerId = :uid</code
+                  >. Chunk across Queueables.
+                </td>
+                <td><span class="blk" style="color: var(--good)">No</span></td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td><b>Files &amp; content</b></td>
+                <td class="mono">
+                  ContentDocument.OwnerId · ContentWorkspaceMember.MemberId
+                </td>
+                <td><span class="blk" style="color: var(--good)">No</span></td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td><b>Account / Opp / Case teams</b></td>
+                <td class="mono">
+                  AccountTeamMember.UserId · OpportunityTeamMember.UserId ·
+                  CaseTeamMember.MemberId
+                </td>
+                <td><span class="blk" style="color: var(--good)">No</span></td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td><b>Manual shares</b></td>
+                <td class="mono">
+                  &lt;Obj&gt;Share WHERE UserOrGroupId = :uid AND RowCause =
+                  'Manual'
+                </td>
+                <td><span class="blk" style="color: var(--good)">No</span></td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td><b>Chatter</b></td>
+                <td class="mono">
+                  CollaborationGroup.OwnerId · CollaborationGroupMember.MemberId
+                  · EntitySubscription.SubscriberId
+                </td>
+                <td><span class="blk" style="color: var(--good)">No</span></td>
+              </tr>
+              <tr>
+                <td>6</td>
+                <td><b>Reports owned</b></td>
+                <td class="mono">
+                  SELECT Id, Name FROM Report WHERE OwnerId = :uid
+                </td>
+                <td><span class="blk" style="color: var(--good)">No</span></td>
+              </tr>
+              <tr>
+                <td>7</td>
+                <td><b>Territory assignments</b></td>
+                <td class="mono">
+                  UserTerritory2Association WHERE UserId = :uid
+                </td>
+                <td><span class="blk" style="color: var(--good)">No</span></td>
+              </tr>
+
+              <tr class="grp">
+                <td colspan="4">
+                  Config layer — native SOQL, and where automation silently
+                  breaks
+                </td>
+              </tr>
+              <tr>
+                <td>8</td>
+                <td><b>Scheduled Apex jobs</b></td>
+                <td class="mono">
+                  CronTrigger WHERE OwnerId = :uid — jobs die with the user
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>9</td>
+                <td><b>Pending approvals</b></td>
+                <td class="mono">
+                  ProcessInstanceWorkitem WHERE ActorId = :uid — these stall
+                  permanently
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>10</td>
+                <td><b>Delegated approver for others</b></td>
+                <td class="mono">
+                  SELECT Id FROM User WHERE DelegatedApproverId = :uid
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>11</td>
+                <td><b>Dashboard running user</b></td>
+                <td class="mono">
+                  Dashboard WHERE RunningUserId = :uid — <b>spike 1</b>; falls
+                  back to Metadata retrieve
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>12</td>
+                <td><b>Queue membership</b></td>
+                <td class="mono">
+                  GroupMember WHERE UserOrGroupId = :uid AND Group.Type =
+                  'Queue'
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>13</td>
+                <td><b>Public group membership</b></td>
+                <td class="mono">
+                  GroupMember WHERE UserOrGroupId = :uid AND Group.Type =
+                  'Regular' — drives sharing rules
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>14</td>
+                <td><b>Hierarchy custom settings</b></td>
+                <td class="mono">
+                  Per hierarchy setting: WHERE SetupOwnerId = :uid. A vanishing
+                  user-level override silently changes behaviour.
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>15</td>
+                <td><b>Direct reports</b></td>
+                <td class="mono">
+                  SELECT Id FROM User WHERE ManagerId = :uid — breaks manager
+                  approvals and role sharing
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>16</td>
+                <td><b>Omni-Channel / Field Service</b></td>
+                <td class="mono">
+                  ServiceResource WHERE RelatedRecordId = :uid AND IsActive =
+                  true
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+
+              <tr class="grp hard">
+                <td colspan="4">
+                  Metadata layer — callouts required. Nothing else on
+                  AppExchange does this.
+                </td>
+              </tr>
+              <tr>
+                <td>17</td>
+                <td><b>Hardcoded user IDs in Flows</b></td>
+                <td class="mono">
+                  Tooling API:
+                  <code
+                    >SELECT Id, MasterLabel, Metadata FROM Flow WHERE
+                    Status='Active'</code
+                  >, then scan the serialised metadata for
+                  <code>005</code>-prefixed IDs. Expect large payloads — this is
+                  your main perf constraint.
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>18</td>
+                <td><b>Hardcoded user IDs in Apex</b></td>
+                <td class="mono">
+                  Tooling API:
+                  <code>SELECT Id, Name, Body FROM ApexClass</code> +
+                  <code>ApexTrigger</code>, regex for <code>005</code> IDs.
+                  Cheap once the plumbing exists.
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--warning)">Warn</span>
+                </td>
+              </tr>
+              <tr>
+                <td>19</td>
+                <td><b>Email alert recipients</b></td>
+                <td class="mono">
+                  Metadata API <code>retrieve()</code> of the
+                  <code>Workflow</code> type — parse
+                  <code>&lt;alerts&gt;&lt;recipients&gt;</code>. Route depends
+                  on <b>spike 3</b>.
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>20</td>
+                <td><b>Lead &amp; Case assignment rules</b></td>
+                <td class="mono">
+                  Metadata API <code>retrieve()</code> of
+                  <code>AssignmentRules</code> — parse
+                  <code>&lt;assignedTo&gt;</code>. Leads routed to a dead user
+                  vanish silently.
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>21</td>
+                <td><b>Escalation rules</b></td>
+                <td class="mono">
+                  Metadata API <code>retrieve()</code> of
+                  <code>EscalationRules</code> — parse
+                  <code>&lt;assignedTo&gt;</code>. A dead escalation target is a
+                  customer-facing outage.
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+              <tr>
+                <td>22</td>
+                <td><b>Approval process approvers</b></td>
+                <td class="mono">
+                  Metadata API <code>retrieve()</code> of
+                  <code>ApprovalProcess</code> — parse
+                  <code>&lt;approver&gt;</code> across steps. Distinct from #9,
+                  which is only <em>pending</em> items.
+                </td>
+                <td>
+                  <span class="blk" style="color: var(--critical)">Yes</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Step 4 — Callout architecture</h2>
+        <div class="lede crit">
+          <h3>Do not use <code>UserInfo.getSessionId()</code></h3>
+          <p>
+            Inside a managed package it returns a
+            <strong>PAC-restricted session</strong> that fails Metadata API
+            calls outright with "Insufficient access; cannot execute Metadata
+            operation with PAC enabled session id". The only workaround is
+            elevating your package to Unrestricted API access, which requires
+            Salesforce approval and is a security-review red flag. It also
+            doesn't work from async Apex — which is exactly where your scan
+            runs.
+          </p>
+        </div>
+
+        <h3>The correct pattern</h3>
+        <p class="note">
+          <strong
+            >External Client App + External Credential + Named Credential, using
+            OAuth 2.0 JWT Bearer</strong
+          >, pointed at the subscriber's own My Domain. JWT Bearer issues no
+          refresh tokens, which conveniently sidesteps three of the four OAuth
+          hardening controls Salesforce now requires of client apps used across
+          multiple production orgs.
+        </p>
+        <pre><code>Named Credential URL:  https://&lt;subscriber-mydomain&gt;.my.salesforce.com
+Tooling endpoint:      /services/data/v64.0/tooling/query/?q=...
+Metadata endpoint:     /services/Soap/m/64.0   (retrieve + checkRetrieveStatus)</code></pre>
+
+        <div class="lede warn">
+          <h3>The install-time friction you must design around</h3>
+          <p>
+            Salesforce documents two constraints that directly shape your
+            onboarding:
+            <strong>external credential access tokens aren't packageable</strong
+            >, so the subscriber must populate the principal after install; and
+            <strong
+              >for managed packages the subscriber must add your namespace to
+              the Named Credential's allowed-namespaces list</strong
+            >.
+          </p>
+          <p>
+            So build a <strong>guided setup LWC</strong> as a first-class part
+            of the product: check each prerequisite, explain it in one sentence,
+            deep-link to the right Setup page, and re-test on demand. A setup
+            wizard that verifies itself turns a five-step manual chore into
+            something an admin finishes in three minutes. Treat it as a feature,
+            not an afterthought — it's the difference between installs and
+            abandoned installs.
+          </p>
+        </div>
+
+        <h3>
+          The Metadata API retrieve loop — the fiddliest part of the build
+        </h3>
+        <p class="note">
+          Retrieve is asynchronous and zip-based. The sequence is: submit a
+          <code>retrieve()</code> with a package manifest — poll
+          <code>checkRetrieveStatus()</code> — base64-decode the returned zip —
+          unzip — parse the XML. Two things will bite you:
+        </p>
+        <ul class="chk">
+          <li>
+            <b>Apex heap limits.</b> Unzipping a full
+            <code>Workflow</code> retrieve on a large org will blow the heap.
+            <strong>Retrieve in narrow slices</strong> — one metadata type per
+            call, and for Workflow, one object at a time. Chunk size lives in
+            <code>Offboarding_Config__c</code> so you can tune it per org
+            without a release.
+          </li>
+          <li>
+            <b>It's genuinely async.</b> Your UX must be "scan running, we'll
+            tell you when it's done" — a platform event pushing progress to the
+            LWC — not a button that spins. Design for this from the start.
+          </li>
+        </ul>
+        <p class="note" style="margin-top: 14px">
+          Callout governors force the same shape regardless:
+          <strong
+            >100 callouts per transaction and a 120-second cumulative
+            timeout</strong
+          >
+          mean a full scan is chained Queueables with state checkpointing.
+          Retrofitting that later is miserable, so build the chain first and
+          hang scanners off it.
+        </p>
+
+        <h2>Step 5 — Apex architecture</h2>
+        <p class="note">
+          One interface, twenty-two small implementations, one orchestrator.
+          This shape keeps each scanner independently testable and lets you add
+          or disable scanners without touching working code.
+        </p>
+        <pre><code>public interface IReferenceScanner {
+    String     getType();       // maps to Offboarding_Scanner__mdt
+    String     getLayer();      // Data | Config | Metadata
+    Boolean    isBlocking();
+    Boolean    requiresCallout();
+    ScanResult scan(Id userId); // count + sample ids + detail JSON
+}</code></pre>
+
+        <div class="card tblscroll" style="margin-top: 14px">
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Responsibility</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono"><b>OffboardingService</b></td>
+                <td>
+                  Public entry point. Creates the Request, starts the scan
+                  chain, exposes <code>@AuraEnabled</code> methods. Checks
+                  object and field access before touching anything.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>OffboardingScanQueueable</b></td>
+                <td>
+                  Chained Queueable implementing
+                  <code>Database.AllowsCallouts</code>. Runs
+                  <em>one</em> scanner per iteration, writes its Finding,
+                  re-enqueues with the next index. Never batch scanners into one
+                  transaction.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>ScannerRegistry</b></td>
+                <td>
+                  Reads <code>Offboarding_Scanner__mdt</code>, instantiates
+                  enabled scanners via <code>Type.forName()</code>. Orders
+                  callout-free scanners first so a partial failure still returns
+                  useful results.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>OwnershipScanner</b></td>
+                <td>
+                  The one needing care. Describe-driven, chunked, and must
+                  survive objects that reject <code>COUNT()</code> or filtering
+                  on <code>OwnerId</code> — wrap each query in try/catch and
+                  record failures rather than aborting.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>ToolingApiClient</b></td>
+                <td>
+                  Thin wrapper over the Named Credential for Tooling REST
+                  queries. Handles pagination, retries and rate-limit backoff in
+                  one place.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>MetadataRetrieveClient</b></td>
+                <td>
+                  Submits retrieves, polls status, decodes and unzips. The
+                  single riskiest class in the package — give it the most test
+                  coverage.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>MetadataXmlParser</b></td>
+                <td>
+                  Parses retrieved XML for user references. One method per
+                  metadata type. Uses <code>Dom.Document</code>, not regex, for
+                  structure — regex only for the <code>005</code> ID hunt inside
+                  Flow blobs.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono">…19 more scanners</td>
+                <td>
+                  One class each, 20–80 lines. Trivial to write, trivial to
+                  test.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>RemediationService</b></td>
+                <td>
+                  Turns Findings into Actions, validates targets (is the target
+                  user active? does the queue accept this object?), dispatches
+                  execution.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>RemediationBatch</b></td>
+                <td>
+                  <code>Database.Batchable</code> for bulk ownership transfer.
+                  <code>Database.update(records, false)</code>, per-record
+                  failures to the log, never throw.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>UserDeactivationGuard</b></td>
+                <td>
+                  Trigger handler on <code>User</code> before update.
+                  <code>IsActive</code> true→false with an open blocking Finding
+                  — <code>addError()</code> with a link to the Request.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>SetupHealthChecker</b></td>
+                <td>
+                  Powers the guided setup wizard. Verifies the Named Credential
+                  resolves, the principal is populated, the namespace is
+                  allowlisted, and a test Tooling call succeeds.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>OffboardingLogger</b></td>
+                <td>
+                  Writes <code>Offboarding_Log__c</code>. Called from
+                  everywhere. Never lets a logging failure break its caller.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="lede warn" style="margin-top: 16px">
+          <h3>The sharing decision — settle this before you code</h3>
+          <p>
+            The scan counts records owned by someone else, so it needs broad
+            visibility. Do <strong>not</strong> reach for
+            <code>without sharing</code> — reviewers look for exactly that and
+            you'll have to justify it.
+          </p>
+          <p>
+            Instead: every class <code>with sharing</code>, and
+            <code>OffboardingService</code> explicitly checks the running user's
+            <code>ViewAllData</code> permission at entry and refuses to run
+            without it. Document the choice in your Solution Architecture
+            Document. It's honest, defensible, and matches how an admin would
+            use the tool anyway.
+          </p>
+          <p>
+            Also:
+            <strong
+              >Summer '26 makes Apex default to user mode and turns
+              <code>WITH SECURITY_ENFORCED</code> into a compile error.</strong
+            >
+            Write every query <code>WITH USER_MODE</code> from day one —
+            retrofitting across twenty-two scanners is miserable.
+          </p>
+        </div>
+
+        <h2>Step 6 — Front end</h2>
+        <div class="card tblscroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Does</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono"><b>offboardingSetupWizard</b></td>
+                <td>
+                  Post-install checklist driven by
+                  <code>SetupHealthChecker</code>. Each prerequisite shows
+                  pass/fail, a one-sentence explanation, a deep link to the
+                  right Setup page, and a re-test button. Ship this first —
+                  you'll use it yourself every scratch org.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>offboardingConsole</b></td>
+                <td>
+                  App page. User lookup, "Start scan", request history. The only
+                  tab in the app.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>offboardingProgress</b></td>
+                <td>
+                  Subscribes to <code>Offboarding_Scan_Event__e</code> via
+                  <code>lightning/empApi</code> so the scan reports live
+                  progress. Essential once metadata retrieves make scans take
+                  minutes.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>offboardingFindingList</b></td>
+                <td>
+                  <code>lightning-datatable</code> grouped by layer, blocking
+                  findings pinned top with an icon <em>and</em> a text label —
+                  never colour alone.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>offboardingActionPlanner</b></td>
+                <td>
+                  Per finding: action and target. "Reassign everything to this
+                  user" as the one-click common path, with per-finding
+                  overrides.
+                </td>
+              </tr>
+              <tr>
+                <td class="mono"><b>offboardingSummary</b></td>
+                <td>
+                  The evidence view — printable record of what was found, what
+                  changed, by whom, when.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note" style="margin-top: 14px">
+          Two permission sets: <code>Offboarding_Admin</code> (full) and
+          <code>Offboarding_Viewer</code> (read-only). Reviewers expect
+          least-privilege sets, not one god-mode permission set.
+        </p>
+
+        <h2>Step 7 — Security review compliance</h2>
+        <p class="note">
+          Salesforce publishes its top-20 failure list. These are the ones that
+          will bite this package specifically. Work through them as you build.
+        </p>
+        <ul class="chk">
+          <li>
+            <b>CRUD/FLS enforcement</b> — the #1 failure cause. Every query
+            <code>WITH USER_MODE</code>; every DML preceded by an access check
+            or run in user mode.
+          </li>
+          <li>
+            <b>Every class <code>with sharing</code></b> — no exceptions, no
+            <code>without sharing</code> helpers hiding in the package.
+          </li>
+          <li>
+            <b>No SOQL injection</b> — the ownership scanner builds dynamic
+            queries from describe results. Whitelist object names against
+            <code>getGlobalDescribe()</code> keys, bind the user ID. Never
+            concatenate input.
+          </li>
+          <li>
+            <b>Callouts to HTTPS only</b>, and only to the subscriber's own My
+            Domain via the Named Credential. Never allow a user-supplied
+            endpoint — that's an SSRF finding waiting to happen.
+          </li>
+          <li>
+            <b>No secrets in code or custom settings.</b> The External
+            Credential holds the auth; you store nothing sensitive.
+          </li>
+          <li>
+            <b>No sensitive data in debug logs</b> — strip user IDs and record
+            data from <code>System.debug</code> before packaging.
+          </li>
+          <li>
+            <b>XSS</b> — standard Lightning components throughout, no
+            <code>lwc:dom="manual"</code>. Metadata you retrieve is untrusted
+            input; never render it as raw HTML.
+          </li>
+          <li>
+            <b
+              >Justify the Tooling and Metadata API access in the Solution
+              Architecture Document</b
+            >
+            — say plainly which metadata types you read, why, and that you never
+            write metadata during a scan. Reviewers challenge unexplained
+            metadata access.
+          </li>
+          <li>
+            <b>Run Code Analyzer</b> with the <code>AppExchange</code> and
+            <code>Recommended:Security</code> rulesets and submit results.
+            Required in addition to Checkmarx, not instead of it.
+          </li>
+        </ul>
+
+        <h2>Step 8 — Testing</h2>
+        <p class="note">
+          75% is the packaging minimum. Aim for <strong>85%+</strong> —
+          reviewers read coverage as a proxy for care, and Claude writes test
+          classes fast enough that scraping by makes no sense.
+        </p>
+        <ul class="chk">
+          <li>
+            <b>One test class per scanner</b>, each creating its own fixture — a
+            test user plus the specific reference it looks for.
+          </li>
+          <li>
+            <b>HttpCalloutMock for every callout scanner</b> — canned Tooling
+            responses and a realistic base64 zip fixture for the retrieve path.
+            This is where most of your test effort goes.
+          </li>
+          <li>
+            <b>A shared <code>OffboardingTestDataFactory</code></b> so fixtures
+            stay consistent across twenty-two test classes.
+          </li>
+          <li>
+            <b>Negative tests</b> — missing permission, Named Credential not
+            configured, callout failure mid-chain. All must degrade cleanly and
+            report, never throw unhandled.
+          </li>
+          <li>
+            <b>Bulk test</b> on the remediation batch with 200+ records to prove
+            governor safety.
+          </li>
+          <li>
+            <b>Guard test</b> — attempt <code>IsActive = false</code> with an
+            open blocking finding, assert <code>addError</code> fires.
+          </li>
+          <li>
+            <b>No <code>SeeAllData=true</code></b> anywhere. Reviewers flag it
+            on sight.
+          </li>
+        </ul>
+
+        <h2>Step 9 — Package and submit</h2>
+        <pre><code># create the managed 2GP package (once)
+sf package create --name "Safe Offboarding" --package-type Managed \
+  --path force-app --target-dev-hub DevHub
+
+# build a version
+sf package version create --package "Safe Offboarding" \
+  --installation-key-bypass --code-coverage --wait 30
+
+# install into a clean scratch org and run the full flow end to end
+sf package install --package "Safe Offboarding@1.0.0-1" --target-org demo --wait 20
+
+# promote once you're happy
+sf package version promote --package "Safe Offboarding@1.0.0-1"</code></pre>
+        <p class="note" style="margin-top: 16px">
+          Then submit via the Partner Security Portal. Have ready:
+        </p>
+        <ul class="chk">
+          <li>
+            <b>Solution Architecture Document</b> — what it does, data touched,
+            why it needs <code>ViewAllData</code>, the sharing model, and a
+            clear section on the Tooling/Metadata API usage. Claude drafts it;
+            you review.
+          </li>
+          <li>
+            <b>A demo org</b> with the package installed, setup wizard already
+            completed, sample data, and a test user pre-seeded with references
+            across all three layers. Give the reviewer credentials and a
+            two-line "click here, then here". A reviewer who can't find the
+            feature fails you.
+          </li>
+          <li>
+            <b>Code Analyzer results</b> and the Checkmarx scan — three runs
+            included, and free apps pay nothing.
+          </li>
+          <li>
+            <b>Listing assets</b> — logo, screenshots, description, support URL,
+            privacy policy. Support URL and privacy policy must be live pages,
+            so put up a one-page site.
+          </li>
+        </ul>
+
+        <h2>Timeline</h2>
+        <div class="card phases">
+          <p class="ct">Full-scope v1 — build sequence</p>
+          <p class="cs">Part-time, solo, Claude writing the code.</p>
+          <div class="prow">
+            <div class="pl">
+              <b>0 · Spikes + environment</b>partner org, namespace, project
+            </div>
+            <div class="pwrap">
+              <span class="pbar spike" style="width: 5.9%"></span
+              ><span class="pval">1 wk</span>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="pl">
+              <b>1 · Data model + framework</b>objects, interface, registry,
+              logger, chain
+            </div>
+            <div class="pwrap">
+              <span class="pbar" style="width: 5.9%"></span
+              ><span class="pval">1 wk</span>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="pl">
+              <b>2 · Data-layer scanners 1–7</b>including ownership
+            </div>
+            <div class="pwrap">
+              <span class="pbar" style="width: 11.8%"></span
+              ><span class="pval">2 wks</span>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="pl"><b>3 · Config-layer scanners 8–16</b></div>
+            <div class="pwrap">
+              <span class="pbar" style="width: 11.8%"></span
+              ><span class="pval">2 wks</span>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="pl">
+              <b>4 · Named Credential + setup wizard</b>External Client App, JWT
+              Bearer, health checks
+            </div>
+            <div class="pwrap">
+              <span class="pbar hard" style="width: 8.8%"></span
+              ><span class="pval">1.5 wks</span>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="pl">
+              <b>5 · Tooling API scanners 17–18</b>Flow and Apex ID hunting
+            </div>
+            <div class="pwrap">
+              <span class="pbar hard" style="width: 8.8%"></span
+              ><span class="pval">1.5 wks</span>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="pl">
+              <b>6 · Metadata retrieve 19–22</b>zip, XML parsing, chunking
+            </div>
+            <div class="pwrap">
+              <span class="pbar hard" style="width: 17.6%"></span
+              ><span class="pval">3 wks</span>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="pl">
+              <b>7 · Remediation + guard</b>batch, rollback log, trigger
+            </div>
+            <div class="pwrap">
+              <span class="pbar" style="width: 11.8%"></span
+              ><span class="pval">2 wks</span>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="pl"><b>8 · LWC console</b>six components</div>
+            <div class="pwrap">
+              <span class="pbar" style="width: 11.8%"></span
+              ><span class="pval">2 wks</span>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="pl">
+              <b>9 · Tests to 85%</b>+ Code Analyzer clean-up
+            </div>
+            <div class="pwrap">
+              <span class="pbar" style="width: 8.8%"></span
+              ><span class="pval">1.5 wks</span>
+            </div>
+          </div>
+          <div class="prow">
+            <div class="pl"><b>10 · Package, SAD, demo org, submit</b></div>
+            <div class="pwrap">
+              <span class="pbar" style="width: 5.9%"></span
+              ><span class="pval">1 wk</span>
+            </div>
+          </div>
+          <div class="prow" style="margin-bottom: 0">
+            <div class="pl"></div>
+            <div class="paxis">
+              <span>week 0</span><span>~17 weeks to submission</span>
+            </div>
+          </div>
+          <div class="lgd">
+            <span
+              ><i style="background: var(--warning)"></i>Spike — do first</span
+            >
+            <span
+              ><i style="background: var(--critical)"></i>Callout work — the
+              risky 6 weeks</span
+            >
+            <span><i style="background: var(--fill)"></i>Standard build</span>
+          </div>
+        </div>
+
+        <div class="lede warn" style="margin-top: 18px">
+          <h3>Then the wait</h3>
+          <p>
+            Salesforce's official estimate is 4–5 weeks. Practitioners report
+            <strong>3–5 months end-to-end with one resubmission</strong>, and
+            Trailhead itself notes most solutions pass on the second attempt.
+            Plan for a live listing roughly <strong>7–10 months</strong> after
+            you start.
+          </p>
+          <p>
+            If that tail bothers you, there's a hedge available: package and
+            submit the sixteen callout-free scanners as v1.0 at around week 11,
+            and ship the metadata layer as v1.1 while v1.0 sits in the queue.
+            Same total scope, same free price, but your review clock starts six
+            weeks earlier and you learn the reviewer's temperament on the
+            simpler submission. Version updates after an initial pass don't
+            incur a new review fee unless Salesforce flags substantial change.
+          </p>
+        </div>
+
+        <div class="lede">
+          <h3>One limitation to put in the listing copy</h3>
+          <p>
+            <strong
+              >You cannot see inside other vendors' managed packages.</strong
+            >
+            References within their flows, Apex and alerts are opaque to Tooling
+            and Metadata API. On an org with several ISV packages installed,
+            your report is incomplete by construction. State this plainly on the
+            listing — it costs nothing up front and saves you one-star reviews
+            later.
+          </p>
+        </div>
+
+        <h2>What to do this week</h2>
+        <ol class="steps">
+          <li>
+            <b>Run the three spikes</b>A free Developer Edition org is enough —
+            you don't need the partner org yet. Spike 3 is the one that matters
+            most; it decides whether phase 6 is three weeks or five.
+          </li>
+          <li>
+            <b>Start partner registration in parallel</b>It takes a few days to
+            process, so keep it off your critical path.
+          </li>
+          <li>
+            <b>Talk to three admins</b>One question: "walk me through the last
+            time you deactivated someone who'd been there a while — what broke?"
+            Their answers will reorder your scanner priorities and become your
+            listing copy.
+          </li>
+          <li>
+            <b>Then we start building</b>Once the spikes are back, we can
+            generate the objects, the interface, the registry, the Queueable
+            chain and the first scanners in one session.
+          </li>
+        </ol>
+
+        <footer>
+          <div>
+            Compiled 17 August 2026. Costs, review process and packaging
+            commands verified against Salesforce's own Trailhead, ISVforce Guide
+            and Developer Blog.
+            <code>Dashboard.RunningUserId</code> queryability and Tooling API
+            exposure of <code>WorkflowAlert</code> recipients are unverified —
+            spikes 1 and 3. Review turnaround beyond Salesforce's official
+            estimate comes from consultancies with an incentive to sell
+            remediation services; treat as directional.
+          </div>
+          <div
+            style="
+              margin-top: 8px;
+              display: flex;
+              flex-wrap: wrap;
+              gap: 4px 18px;
+            "
+          >
+            <a
+              href="https://developer.salesforce.com/blogs/2023/08/the-top-20-vulnerabilities-found-in-the-appexchange-security-review"
+              >Top 20 review failures</a
+            >
+            <a
+              href="https://developer.salesforce.com/docs/platform/named-credentials/guide/nc-package-credentials.html"
+              >Packaging named credentials</a
+            >
+            <a href="https://github.com/certinia/apex-mdapi"
+              >Apex Metadata API wrapper</a
+            >
+            <a
+              href="https://developer.salesforce.com/docs/platform/isvforce/guide/security-review-code-analyzer-scan.html"
+              >Code Analyzer requirement</a
+            >
+            <a
+              href="https://trailhead.salesforce.com/content/learn/modules/isv_security_review/isv_security_review_submit"
+              >Security review submission</a
+            >
+            <a
+              href="https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_dev2gp.htm"
+              >Second-generation packaging</a
+            >
+            <a
+              href="https://www.salesforce.com/blog/summer-26-release-architect-highlights/"
+              >Summer '26 user-mode changes</a
+            >
+            <a
+              href="https://ideas.salesforce.com/s/idea/a0B8W00000GdhyhUAB/allow-tooling-api-to-query-recipients-for-workflow-alerts"
+              >WorkflowAlert recipients idea</a
+            >
+          </div>
+        </footer>
+      </div>
+    </div>
+  </body>
+</html>

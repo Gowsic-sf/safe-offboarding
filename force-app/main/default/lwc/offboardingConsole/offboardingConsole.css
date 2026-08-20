@@ -1,0 +1,236 @@
+:host {
+    /* Shared design tokens - custom properties inherit through shadow DOM,
+       so child components (offboardingFindingList/offboardingScanHistory/
+       offboardingActionHistory) reference these same var() names without
+       redefining them, since they're all rendered inside this component's
+       DOM subtree. offboardingSetupWizard is a separate top-level tab, not
+       a child of this one, so it keeps its own matching copy. */
+    --so-brand: #1f8a5f;
+    --so-brand-dark: #146b48;
+    --so-brand-tint: #e7f5ee;
+    --so-bg: #f6f8f7;
+    --so-surface: #ffffff;
+    --so-border: #e7eae8;
+    --so-text: #14181b;
+    --so-text-secondary: #6b7280;
+    --so-radius-card: 1rem;
+    --so-radius-pill: 999px;
+    --so-shadow: 0 1px 2px rgba(16, 24, 20, 0.04), 0 1px 3px rgba(16, 24, 20, 0.06);
+
+    --so-pass: #1f8a5f;
+    --so-pass-bg: #e7f5ee;
+    --so-fail: #c0392b;
+    --so-fail-bg: #fbeae8;
+    --so-warning: #b7791f;
+    --so-warning-bg: #fbf3e4;
+    --so-neutral: #6b7280;
+    --so-neutral-bg: #f1f2f1;
+    --so-active: #2563eb;
+    --so-active-bg: #eaf1fd;
+
+    /* Kept for backward compatibility with any leftover references. */
+    --so-border-radius: 1rem;
+
+    /* SLDS styling hooks - the supported way to theme base Lightning
+       components (lightning-button/-spinner/-record-picker/-combobox) from
+       outside their shadow DOM. Pill-shaped, brand-green buttons everywhere
+       without a single hand-rolled <button>. */
+    --slds-c-button-radius-border: var(--so-radius-pill);
+    --slds-c-button-brand-color-background: var(--so-brand);
+    --slds-c-button-brand-color-background-hover: var(--so-brand-dark);
+    --slds-c-button-brand-color-border: var(--so-brand);
+    --slds-c-button-brand-text-color: #ffffff;
+    --slds-c-button-neutral-radius-border: var(--so-radius-pill);
+    --slds-c-spinner-color-foreground: var(--so-brand);
+
+    display: block;
+    background: var(--so-bg);
+}
+
+.console {
+    padding: 1.5rem;
+    max-width: 80rem;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.console-header {
+    margin-bottom: 1.5rem;
+}
+
+.console-title {
+    font-size: 1.625rem;
+    font-weight: 700;
+    color: var(--so-text);
+    margin: 0 0 0.25rem 0;
+    letter-spacing: -0.01em;
+}
+
+.console-subtitle {
+    font-size: 0.875rem;
+    color: var(--so-text-secondary);
+    max-width: 42rem;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.picker-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    background: var(--so-surface);
+    border: 1px solid var(--so-border);
+    border-radius: var(--so-radius-card);
+    box-shadow: var(--so-shadow);
+    padding: 1.25rem;
+}
+
+.user-picker {
+    flex: 1;
+    max-width: 24rem;
+}
+
+.status-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    background: var(--so-surface);
+    border: 1px solid var(--so-border);
+    border-radius: var(--so-radius-card);
+    box-shadow: var(--so-shadow);
+    padding: 1rem 1.25rem;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3125rem 0.875rem;
+    border-radius: var(--so-radius-pill);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.status-pill .status-icon {
+    --slds-c-icon-color-foreground-default: currentColor;
+}
+
+.status-neutral {
+    background: var(--so-neutral-bg);
+    color: var(--so-neutral);
+}
+
+.status-active {
+    background: var(--so-active-bg);
+    color: var(--so-active);
+}
+
+.status-pass {
+    background: var(--so-pass-bg);
+    color: var(--so-pass);
+}
+
+.status-fail {
+    background: var(--so-fail-bg);
+    color: var(--so-fail);
+}
+
+.status-count {
+    font-size: 0.8125rem;
+    color: var(--so-text-secondary);
+    font-weight: 600;
+}
+
+.blocked-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.875rem 1.25rem;
+    border-radius: var(--so-radius-card);
+    background: var(--so-fail-bg);
+    color: var(--so-fail);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+    border: 1px solid rgba(192, 57, 43, 0.18);
+}
+
+.blocked-banner lightning-icon {
+    --slds-c-icon-color-foreground-default: var(--so-fail);
+}
+
+.empty-state {
+    font-size: 0.8125rem;
+    color: var(--so-text-secondary);
+    padding: 2rem;
+    text-align: center;
+    background: var(--so-surface);
+    border: 1px dashed var(--so-border);
+    border-radius: var(--so-radius-card);
+}
+
+.content-columns {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-start;
+}
+
+.main-column {
+    flex: 1;
+    min-width: 0;
+    background: var(--so-surface);
+    border: 1px solid var(--so-border);
+    border-radius: var(--so-radius-card);
+    box-shadow: var(--so-shadow);
+    padding: 1.25rem;
+}
+
+.history-column {
+    flex: 0 0 20rem;
+    max-width: 20rem;
+    background: var(--so-surface);
+    border: 1px solid var(--so-border);
+    border-radius: var(--so-radius-card);
+    box-shadow: var(--so-shadow);
+    padding: 1.25rem;
+}
+
+.history-title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--so-text);
+    margin: 0 0 0.75rem 0;
+}
+
+.action-history-title {
+    margin-top: 1.5rem;
+}
+
+.viewing-history-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1.125rem;
+    border-radius: var(--so-radius-card);
+    background: var(--so-warning-bg);
+    color: var(--so-warning);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    border: 1px solid rgba(183, 121, 31, 0.18);
+}
+
+@media (max-width: 56rem) {
+    .content-columns {
+        flex-direction: column;
+    }
+
+    .history-column {
+        max-width: none;
+        flex-basis: auto;
+        width: 100%;
+    }
+}

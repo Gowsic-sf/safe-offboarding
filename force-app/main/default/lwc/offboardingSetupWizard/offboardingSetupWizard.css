@@ -1,0 +1,250 @@
+:host {
+    --so-brand: #1f8a5f;
+    --so-brand-dark: #146b48;
+    --so-brand-tint: #e7f5ee;
+    --so-bg: #f6f8f7;
+    --so-surface: #ffffff;
+    --so-border: #e7eae8;
+    --so-text: #14181b;
+    --so-text-secondary: #6b7280;
+    --so-radius-card: 1rem;
+    --so-radius-pill: 999px;
+    --so-shadow: 0 1px 2px rgba(16, 24, 20, 0.04), 0 1px 3px rgba(16, 24, 20, 0.06);
+
+    --so-pass: #1f8a5f;
+    --so-warning: #b7791f;
+    --so-fail: #c0392b;
+    --so-not-configured: #6b7280;
+    --so-pass-bg: #e7f5ee;
+    --so-warning-bg: #fbf3e4;
+    --so-fail-bg: #fbeae8;
+    --so-not-configured-bg: #f1f2f1;
+    --so-border-radius: 1rem;
+
+    --slds-c-button-radius-border: var(--so-radius-pill);
+    --slds-c-button-brand-color-background: var(--so-brand);
+    --slds-c-button-brand-color-background-hover: var(--so-brand-dark);
+    --slds-c-button-brand-color-border: var(--so-brand);
+    --slds-c-button-brand-text-color: #ffffff;
+    --slds-c-button-neutral-radius-border: var(--so-radius-pill);
+    --slds-c-spinner-color-foreground: var(--so-brand);
+
+    display: block;
+    background: var(--so-bg);
+}
+
+.setup-wizard {
+    padding: 1.5rem;
+    max-width: 64rem;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.wizard-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.wizard-title {
+    font-size: 1.625rem;
+    font-weight: 700;
+    color: var(--so-text);
+    margin: 0 0 0.25rem 0;
+    letter-spacing: -0.01em;
+}
+
+.wizard-subtitle {
+    font-size: 0.875rem;
+    color: var(--so-text-secondary);
+    max-width: 42rem;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.run-checks-button {
+    flex-shrink: 0;
+}
+
+.loading-container {
+    display: flex;
+    justify-content: center;
+    padding: 3rem 0;
+}
+
+.summary-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1.25rem;
+    border-radius: var(--so-border-radius);
+    margin-bottom: 1.25rem;
+}
+
+.summary-pass {
+    background: var(--so-pass-bg);
+    color: var(--so-pass);
+    border: 1px solid rgba(31, 138, 95, 0.18);
+}
+
+.summary-attention {
+    background: var(--so-warning-bg);
+    color: var(--so-warning);
+    border: 1px solid rgba(183, 121, 31, 0.18);
+}
+
+.summary-text {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.summary-icon {
+    --slds-c-icon-color-foreground-default: currentColor;
+}
+
+.checks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.status-card {
+    background: var(--so-surface);
+    border: 1px solid var(--so-border);
+    border-left-width: 4px;
+    border-radius: var(--so-border-radius);
+    padding: 1.125rem 1.25rem;
+    box-shadow: var(--so-shadow);
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.status-card:hover {
+    box-shadow: 0 4px 12px rgba(16, 24, 20, 0.1);
+    transform: translateY(-1px);
+}
+
+.status-pass {
+    border-left-color: var(--so-pass);
+}
+
+.status-warning {
+    border-left-color: var(--so-warning);
+}
+
+.status-fail {
+    border-left-color: var(--so-fail);
+}
+
+.status-not-configured {
+    border-left-color: var(--so-not-configured);
+}
+
+.status-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.status-badge {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.1875rem 0.625rem;
+    border-radius: var(--so-radius-pill);
+}
+
+.status-pass .status-badge {
+    color: var(--so-pass);
+    background: var(--so-pass-bg);
+}
+
+.status-warning .status-badge {
+    color: var(--so-warning);
+    background: var(--so-warning-bg);
+}
+
+.status-fail .status-badge {
+    color: var(--so-fail);
+    background: var(--so-fail-bg);
+}
+
+.status-not-configured .status-badge {
+    color: var(--so-not-configured);
+    background: var(--so-not-configured-bg);
+}
+
+.status-card-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--so-text);
+    margin: 0 0 0.375rem 0;
+}
+
+.status-card-message {
+    font-size: 0.8125rem;
+    color: var(--so-text-secondary);
+    line-height: 1.4;
+    margin: 0;
+}
+
+.fix-in-setup-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.75rem;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--so-brand);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fix-in-setup-link:hover {
+    text-decoration: underline;
+}
+
+.config-section {
+    background: var(--so-bg);
+    border: 1px solid var(--so-border);
+    border-radius: var(--so-border-radius);
+    padding: 1.25rem 1.5rem;
+}
+
+.config-section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--so-text);
+    margin: 0 0 1rem 0;
+}
+
+.config-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.config-row:last-child {
+    margin-bottom: 0;
+}
+
+.config-input {
+    flex: 1;
+    max-width: 24rem;
+}
+
+.toggle-row {
+    align-items: center;
+}
+
+.toggle-help {
+    font-size: 0.75rem;
+    color: var(--so-text-secondary);
+}

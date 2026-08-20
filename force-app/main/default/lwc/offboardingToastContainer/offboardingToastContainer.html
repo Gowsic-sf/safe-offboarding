@@ -1,0 +1,23 @@
+<template>
+    <div class="toast-stack" role="region" aria-label="Notifications">
+        <template for:each={toasts} for:item="toast">
+            <div key={toast.id} class={toast.toastCssClass} role="alert">
+                <lightning-icon icon-name={toast.iconName} size="x-small" variant="inverse" class="toast-icon"></lightning-icon>
+                <div class="toast-text">
+                    <p class="toast-title">{toast.title}</p>
+                    <template if:true={toast.message}>
+                        <p class="toast-message">{toast.message}</p>
+                    </template>
+                </div>
+                <button
+                    type="button"
+                    class="toast-close"
+                    data-toast-id={toast.id}
+                    onclick={handleClose}
+                    aria-label="Close"
+                    title="Close"
+                >×</button>
+            </div>
+        </template>
+    </div>
+</template>

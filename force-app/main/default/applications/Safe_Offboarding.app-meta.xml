@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Safe Offboarding</label>
+    <description
+  >Scan every place a departing user is referenced, remediate it, and block deactivation until clean.</description>
+    <formFactors>Large</formFactors>
+    <formFactors>Small</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <navType>Standard</navType>
+    <setupExperience>all</setupExperience>
+    <tabs>Safe_Offboarding_Console</tabs>
+    <tabs>Safe_Offboarding_Migration</tabs>
+    <tabs>Safe_Offboarding_Setup</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

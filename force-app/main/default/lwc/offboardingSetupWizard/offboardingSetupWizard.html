@@ -1,0 +1,98 @@
+<template>
+    <c-offboarding-toast-container></c-offboarding-toast-container>
+    <div class="setup-wizard">
+        <header class="wizard-header">
+            <div class="header-text">
+                <h1 class="wizard-title">Safe Offboarding Setup</h1>
+                <p class="wizard-subtitle">
+                    These checks confirm the callout path Safe Offboarding needs to scan Salesforce
+                    metadata is configured correctly. Data and config layer scans work without them;
+                    metadata layer scans (hardcoded IDs, email alerts, assignment rules, escalation
+                    rules, approval processes) need every check below to pass.
+                </p>
+            </div>
+            <lightning-button
+                label="Run Checks Again"
+                icon-name="utility:refresh"
+                onclick={handleRunChecks}
+                disabled={isBusy}
+                class="run-checks-button"
+            ></lightning-button>
+        </header>
+
+        <template if:true={isLoading}>
+            <div class="loading-container">
+                <lightning-spinner alternative-text="Loading setup status" size="medium"></lightning-spinner>
+            </div>
+        </template>
+
+        <template if:false={isLoading}>
+            <template if:true={hasChecks}>
+                <div class={summaryCssClass}>
+                    <lightning-icon icon-name={summaryIcon} size="small" class="summary-icon"></lightning-icon>
+                    <span class="summary-text">{summaryText}</span>
+                </div>
+            </template>
+
+            <div class="checks-grid">
+                <template for:each={checks} for:item="check">
+                    <div key={check.checkName} class={check.cssClass}>
+                        <div class="status-card-header">
+                            <lightning-icon icon-name={check.icon} size="small"></lightning-icon>
+                            <span class="status-badge">{check.statusLabel}</span>
+                        </div>
+                        <h2 class="status-card-title">{check.checkName}</h2>
+                        <p class="status-card-message">{check.message}</p>
+                        <template if:true={check.hasSetupUrl}>
+                            <button
+                                class="fix-in-setup-link"
+                                data-url={check.setupUrl}
+                                onclick={handleFixInSetup}
+                                type="button"
+                            >
+                                <span>Fix in Setup</span>
+                                <lightning-icon icon-name="utility:new_window" size="xx-small"></lightning-icon>
+                            </button>
+                        </template>
+                    </div>
+                </template>
+            </div>
+
+            <div class="config-section">
+                <h2 class="config-section-title">Configuration</h2>
+
+                <div class="config-row">
+                    <lightning-input
+                        label="Named Credential API Name"
+                        field-level-help="The API name of the Named Credential created for the JWT Bearer callout path (Setup &gt; Named Credentials). The certificate, External Client App and External Credential are set up in Setup - only the name goes here."
+                        value={namedCredentialNameInput}
+                        onchange={handleNamedCredentialInput}
+                        placeholder="Safe_Offboarding_Named_Credential"
+                        class="config-input"
+                    ></lightning-input>
+                    <lightning-button
+                        label="Save"
+                        variant="brand"
+                        onclick={handleSaveNamedCredential}
+                        disabled={isSavingCredential}
+                        class="config-save-button"
+                    ></lightning-button>
+                </div>
+
+                <div class="config-row toggle-row">
+                    <lightning-input
+                        type="toggle"
+                        label="Metadata-layer scanning"
+                        message-toggle-active="On"
+                        message-toggle-inactive="Off"
+                        checked={metadataScanEnabled}
+                        onchange={handleToggleMetadataScan}
+                        disabled={isSavingToggle}
+                        class="metadata-scan-toggle"
+                    ></lightning-input>
+                    <span class="toggle-help">{metadataScanToggleLabel} - covers hardcoded IDs, email alerts, assignment rules, escalation rules and approval processes.</span>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

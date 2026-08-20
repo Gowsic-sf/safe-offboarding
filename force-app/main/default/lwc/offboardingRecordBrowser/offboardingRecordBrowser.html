@@ -1,0 +1,130 @@
+<template>
+    <div class="browser">
+        <template if:false={hasObject}>
+            <p class="empty-state">No object was specified to browse.</p>
+        </template>
+
+        <template if:true={hasObject}>
+            <header class="browser-header">
+                <h1 class="browser-title">{objectLabel}</h1>
+                <template if:true={contextLabel}>
+                    <p class="browser-subtitle">{contextLabel}</p>
+                </template>
+                <template if:true={hasFilter}>
+                    <p class="browser-filter">Filtered by {filterFieldApiName} = {filterValue}</p>
+                </template>
+            </header>
+
+            <template if:true={errorMessage}>
+                <div class="error-banner">
+                    <lightning-icon icon-name="utility:error" size="x-small" variant="error"></lightning-icon>
+                    <span>{errorMessage}</span>
+                </div>
+            </template>
+
+            <template if:true={hasSkippedFields}>
+                <div class="warning-banner">
+                    <lightning-icon icon-name="utility:warning" size="x-small"></lightning-icon>
+                    <span>Skipped: {skippedFields}</span>
+                </div>
+            </template>
+
+            <div class="toolbar">
+                <div class="field-chips">
+                    <template for:each={removableFields} for:item="field">
+                        <span key={field} class="field-chip">
+                            {field}
+                            <button
+                                type="button"
+                                class="field-chip-remove"
+                                data-field={field}
+                                onclick={handleRemoveField}
+                                aria-label="Remove field"
+                                title="Remove field"
+                            >×</button>
+                        </span>
+                    </template>
+                </div>
+
+                <div class="toolbar-actions">
+                    <lightning-input
+                        variant="label-hidden"
+                        placeholder="Add field by API name…"
+                        value={newFieldInput}
+                        onchange={handleNewFieldInputChange}
+                        class="add-field-input"
+                    ></lightning-input>
+                    <lightning-button
+                        label="Add Field"
+                        variant="neutral"
+                        onclick={handleAddField}
+                        disabled={addFieldDisabled}
+                        class="add-field-button"
+                    ></lightning-button>
+                    <lightning-button
+                        label="Query"
+                        variant="brand"
+                        icon-name="utility:search"
+                        onclick={handleRefresh}
+                        disabled={isLoading}
+                        class="query-button"
+                    ></lightning-button>
+                    <lightning-button
+                        label="Export CSV"
+                        variant="neutral"
+                        icon-name="utility:download"
+                        onclick={handleExportCsv}
+                        disabled={exportDisabled}
+                        class="export-button"
+                    ></lightning-button>
+                </div>
+            </div>
+
+            <template if:true={isLoading}>
+                <div class="loading-container">
+                    <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+                </div>
+            </template>
+
+            <template if:true={hasLoaded}>
+                <template if:false={hasRows}>
+                    <p class="empty-state">No records found.</p>
+                </template>
+
+                <template if:true={hasRows}>
+                    <div class="table-wrapper">
+                        <table class="record-table">
+                            <thead>
+                                <tr>
+                                    <template for:each={fieldApiNames} for:item="field">
+                                        <th key={field} scope="col">{field}</th>
+                                    </template>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={rows} for:item="row">
+                                    <tr key={row.key}>
+                                        <template for:each={row.cells} for:item="cell">
+                                            <td key={cell.key}>{cell.value}</td>
+                                        </template>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="load-more-row">
+                        <span class="row-count">{rawRows.length} row(s) loaded</span>
+                        <lightning-button
+                            label="Load More"
+                            variant="neutral"
+                            onclick={handleLoadMore}
+                            disabled={loadMoreDisabled}
+                            class="load-more-button"
+                        ></lightning-button>
+                    </div>
+                </template>
+            </template>
+        </template>
+    </div>
+</template>

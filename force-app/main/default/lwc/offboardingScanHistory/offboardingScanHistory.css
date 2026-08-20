@@ -1,0 +1,109 @@
+:host {
+    display: block;
+}
+
+.scan-history {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.loading-container {
+    display: flex;
+    justify-content: center;
+    padding: 1rem 0;
+}
+
+.history-search {
+    width: 100%;
+}
+
+.load-more-button {
+    display: block;
+    width: 100%;
+}
+
+.empty-state {
+    font-size: 0.75rem;
+    color: var(--so-text-secondary, #6b7280);
+    padding: 0.5rem 0;
+}
+
+.history-row {
+    /* Column, not a single row: this card lives in a narrow (20rem) sidebar,
+       and cramming badge + date + summary onto one line left almost no
+       width for the summary once the other two took their fixed space - it
+       doesn't matter how the summary's own flex sizing is tuned when there
+       simply isn't room next to two other elements, it still gets squeezed
+       into a sliver and wraps one word per line. Badge+date (both short,
+       fixed-width) share their own top row instead; the summary gets a
+       full-width row underneath to wrap normally in. */
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    width: 100%;
+    text-align: left;
+    background: var(--so-surface, #ffffff);
+    border: 1px solid var(--so-border, #e7eae8);
+    border-radius: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.75rem;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.history-row-top {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.history-row:hover {
+    border-color: var(--so-brand, #1f8a5f);
+    box-shadow: var(--so-shadow, 0 1px 3px rgba(16, 24, 20, 0.08));
+}
+
+.history-row-selected {
+    border-color: var(--so-brand, #1f8a5f);
+    background: var(--so-brand-tint, #e7f5ee);
+}
+
+.history-badge {
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+}
+
+.badge-neutral {
+    background: var(--so-neutral-bg, #f1f2f1);
+    color: var(--so-neutral, #6b7280);
+}
+
+.badge-active {
+    background: var(--so-active-bg, #eaf1fd);
+    color: var(--so-active, #2563eb);
+}
+
+.badge-pass {
+    background: var(--so-pass-bg, #e7f5ee);
+    color: var(--so-pass, #1f8a5f);
+}
+
+.badge-fail {
+    background: var(--so-fail-bg, #fbeae8);
+    color: var(--so-fail, #c0392b);
+}
+
+.history-date {
+    color: var(--so-text, #14181b);
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.history-summary {
+    display: block;
+    color: var(--so-text-secondary, #6b7280);
+}

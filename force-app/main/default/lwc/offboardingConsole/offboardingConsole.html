@@ -1,0 +1,106 @@
+<template>
+    <c-offboarding-toast-container></c-offboarding-toast-container>
+    <div class="console">
+        <header class="console-header">
+            <div class="header-text">
+                <h1 class="console-title">Safe Offboarding</h1>
+                <p class="console-subtitle">
+                    Pick the user who's leaving, run a scan, and clear every finding before
+                    deactivating them.
+                </p>
+            </div>
+        </header>
+
+        <div class="picker-row">
+            <lightning-record-picker
+                label="Departing user"
+                placeholder="Search for a user…"
+                object-api-name="User"
+                value={selectedUserId}
+                onchange={handleUserChange}
+                disabled={isScanRunning}
+                class="user-picker"
+            ></lightning-record-picker>
+            <lightning-button
+                label={startScanLabel}
+                variant="brand"
+                icon-name="utility:search"
+                onclick={handleStartScan}
+                disabled={startScanDisabled}
+                class="start-scan-button"
+            ></lightning-button>
+        </div>
+
+        <template if:true={hasRequest}>
+            <div class="status-row">
+                <span class={statusMeta.cssClass}>
+                    <lightning-icon icon-name={statusMeta.icon} size="x-small" class="status-icon"></lightning-icon>
+                    <span>{statusMeta.label}</span>
+                </span>
+                <span class="status-count">{requestStatus.totalFindings} finding(s)</span>
+                <span class="status-count">{requestStatus.blockingFindings} blocking</span>
+            </div>
+
+            <template if:true={blockedBannerVisible}>
+                <div class="blocked-banner">
+                    <lightning-icon icon-name="utility:lock" size="small"></lightning-icon>
+                    <span>
+                        Deactivation is blocked for this user until every blocking finding below is
+                        resolved or ignored.
+                    </span>
+                </div>
+            </template>
+
+            <div class="content-columns">
+                <div class="main-column">
+                    <template if:true={isViewingHistory}>
+                        <div class="viewing-history-banner">
+                            <span>Viewing a past scan - read only.</span>
+                            <lightning-button
+                                label="Back to Current Scan"
+                                variant="neutral"
+                                onclick={handleReturnToCurrentScan}
+                                class="back-to-current-button"
+                            ></lightning-button>
+                        </div>
+                    </template>
+                    <c-offboarding-finding-list
+                        request-id={displayedRequestId}
+                        user-id={selectedUserId}
+                        refresh-token={findingsRefreshToken}
+                        read-only={isViewingHistory}
+                        onactionexecuted={handleFindingsChanged}
+                        onoffboardingtoast={handleChildToast}
+                    ></c-offboarding-finding-list>
+                </div>
+
+                <div class="history-column">
+                    <h2 class="history-title">Scan History</h2>
+                    <c-offboarding-scan-history
+                        user-id={selectedUserId}
+                        refresh-token={findingsRefreshToken}
+                        selected-request-id={displayedRequestId}
+                        onselectrequest={handleSelectHistoryRequest}
+                        onoffboardingtoast={handleChildToast}
+                    ></c-offboarding-scan-history>
+
+                    <h2 class="history-title action-history-title">Action History</h2>
+                    <c-offboarding-action-history
+                        user-id={selectedUserId}
+                        refresh-token={findingsRefreshToken}
+                        onactionexecuted={handleFindingsChanged}
+                        onoffboardingtoast={handleChildToast}
+                    ></c-offboarding-action-history>
+                </div>
+            </div>
+        </template>
+
+        <template if:false={hasRequest}>
+            <template if:true={hasSelectedUser}>
+                <p class="empty-state">
+                    No offboarding scan has been run for this user yet. Click "Start Scan" above.
+                </p>
+            </template>
+        </template>
+    </div>
+</template>

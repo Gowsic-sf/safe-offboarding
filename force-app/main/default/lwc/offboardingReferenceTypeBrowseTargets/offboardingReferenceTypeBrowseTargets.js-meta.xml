@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <isExposed>false</isExposed>
+    <masterLabel>Safe Offboarding Reference Type Browse Targets</masterLabel>
+    <description>Plain JS utility module exporting getBrowseTarget() - shared reference-type to object/field lookup for the Record Browser hyperlink. Not a renderable component.</description>
+</LightningComponentBundle>

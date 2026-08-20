@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <isExposed>false</isExposed>
+    <masterLabel>Safe Offboarding Toast Container</masterLabel>
+    <description>Custom toast stack with a guaranteed minimum display time and a manual close button. Mount once per top-level page component; other components reach it by dispatching a bubbling "offboardingtoast" event.</description>
+</LightningComponentBundle>

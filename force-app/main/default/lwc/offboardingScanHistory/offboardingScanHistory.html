@@ -1,0 +1,58 @@
+<template>
+    <div class="scan-history">
+        <template if:true={isLoading}>
+            <div class="loading-container">
+                <lightning-spinner alternative-text="Loading scan history" size="small"></lightning-spinner>
+            </div>
+        </template>
+
+        <template if:false={isLoading}>
+            <template if:false={hasHistory}>
+                <p class="empty-state">No scans yet for this user.</p>
+            </template>
+
+            <template if:true={hasHistory}>
+                <lightning-input
+                    type="search"
+                    label="Search scan history"
+                    variant="label-hidden"
+                    placeholder="Search by status or finding count…"
+                    value={searchTerm}
+                    onchange={handleSearchChange}
+                    class="history-search"
+                ></lightning-input>
+
+                <template if:true={hasNoSearchMatches}>
+                    <p class="empty-state">No scans match your search.</p>
+                </template>
+
+                <template for:each={displayedRows} for:item="row">
+                    <button key={row.requestId} type="button" class={row.rowCssClass} data-request-id={row.requestId} onclick={handleRowClick}>
+                        <div class="history-row-top">
+                            <span class={row.statusCssClass}>{row.statusLabel}</span>
+                            <lightning-formatted-date-time
+                                value={row.scanStarted}
+                                year="numeric"
+                                month="short"
+                                day="numeric"
+                                hour="2-digit"
+                                minute="2-digit"
+                                class="history-date"
+                            ></lightning-formatted-date-time>
+                        </div>
+                        <span class="history-summary">{row.findingsSummary}</span>
+                    </button>
+                </template>
+
+                <template if:true={hasMoreRows}>
+                    <lightning-button
+                        label="Load More"
+                        variant="neutral"
+                        onclick={handleLoadMore}
+                        class="load-more-button"
+                    ></lightning-button>
+                </template>
+            </template>
+        </template>
+    </div>
+</template>

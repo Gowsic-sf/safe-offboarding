@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <isExposed>false</isExposed>
+    <masterLabel>Safe Offboarding Permission Grant History</masterLabel>
+    <description>Read-only list of every permission/membership this tool has granted (or reverted) for one source-&gt;target user pair, with a Revert control for still-active grants. Embedded by offboardingMigration, not used standalone.</description>
+</LightningComponentBundle>

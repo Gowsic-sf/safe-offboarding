@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Metadata_Scan_Enabled__c</fullName>
+    <label>Metadata Scan Enabled</label>
+    <description>Master toggle for the callout-based Tooling/Metadata API scanners. Off until the setup wizard confirms the Named Credential is configured.</description>
+    <type>Checkbox</type>
+    <defaultValue>false</defaultValue>
+</CustomField>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Failure_Detail_JSON__c</fullName>
+    <label>Failure Detail JSON</label>
+    <type>LongTextArea</type>
+    <length>131072</length>
+    <visibleLines>5</visibleLines>
+    <required>false</required>
+    <description>JSON array of {o: objectApiName, i: recordId, r: reason} captured at execution/revert time for each per-record DML failure this action's batch had - parsed from the same raw failure list Error_Message__c's human-readable summary is joined from, not re-parsed from that already-joined text (which would be ambiguous: a single record's own error message can itself contain "; "). Null when nothing failed, or when every failure was a describe-level one with no record Id to report (e.g. "Xyz__c: not a valid or updateable object"). Backs the Action History panel's "view failed records and reasons" link, opened as a separate page instead of dumping the raw text inline.</description>
+</CustomField>

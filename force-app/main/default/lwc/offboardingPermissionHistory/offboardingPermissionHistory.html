@@ -1,0 +1,101 @@
+<template>
+    <div class="permission-history">
+        <template if:true={isLoading}>
+            <div class="loading-container">
+                <lightning-spinner alternative-text="Loading permission history" size="small"></lightning-spinner>
+            </div>
+        </template>
+
+        <template if:false={isLoading}>
+            <template if:false={hasHistory}>
+                <p class="empty-state">No permissions have been granted yet for this source/target pair.</p>
+            </template>
+
+            <template if:true={hasHistory}>
+                <lightning-input
+                    type="search"
+                    label="Search permission history"
+                    variant="label-hidden"
+                    placeholder="Search by category, label, or status…"
+                    value={searchTerm}
+                    onchange={handleSearchChange}
+                    class="history-search"
+                ></lightning-input>
+
+                <template if:true={hasNoSearchMatches}>
+                    <p class="empty-state">No grants match your search.</p>
+                </template>
+            </template>
+
+            <template for:each={displayedRows} for:item="row">
+                <div key={row.rowKey} class="history-row">
+                    <div class="history-main">
+                        <span class={row.statusCssClass}>{row.statusLabel}</span>
+                        <div class="history-text">
+                            <p class="history-label">{row.category} · {row.label}</p>
+                            <p class="history-meta">
+                                <lightning-formatted-date-time
+                                    value={row.grantedAt}
+                                    year="numeric"
+                                    month="short"
+                                    day="numeric"
+                                    hour="2-digit"
+                                    minute="2-digit"
+                                ></lightning-formatted-date-time>
+                            </p>
+                        </div>
+                    </div>
+
+                    <template if:true={row.showRevertButton}>
+                        <div class="revert-row">
+                            <lightning-button
+                                label="Revert"
+                                variant="destructive-text"
+                                icon-name="utility:undo"
+                                data-grant-id={row.grantId}
+                                onclick={handleRevert}
+                                disabled={row.isReverting}
+                                class="revert-button"
+                            ></lightning-button>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <template if:true={hasMoreRows}>
+                <lightning-button
+                    label="Load More"
+                    variant="neutral"
+                    onclick={handleLoadMore}
+                    class="load-more-button"
+                ></lightning-button>
+            </template>
+        </template>
+
+        <template if:true={pendingConfirm}>
+            <div class="delete-confirm-overlay">
+                <div class="delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+                    <div class="delete-confirm-header">
+                        <lightning-icon icon-name="utility:warning" size="small" variant="warning"></lightning-icon>
+                        <h2 id="confirm-title" class="delete-confirm-title">{pendingConfirm.title}</h2>
+                    </div>
+                    <p class="delete-confirm-message">{pendingConfirm.message}</p>
+                    <div class="delete-confirm-actions">
+                        <lightning-button
+                            label="Cancel"
+                            variant="neutral"
+                            onclick={handleCancelConfirm}
+                            class="delete-cancel-button"
+                        ></lightning-button>
+                        <lightning-button
+                            label={pendingConfirm.confirmLabel}
+                            variant={pendingConfirm.confirmVariant}
+                            onclick={handleConfirmProceed}
+                            class="delete-confirm-button"
+                        ></lightning-button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

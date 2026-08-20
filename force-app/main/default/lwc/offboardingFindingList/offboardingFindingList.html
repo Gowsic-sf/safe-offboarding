@@ -1,0 +1,348 @@
+<template>
+    <div class="finding-list">
+        <div class="list-header">
+            <h2 class="list-title">Findings</h2>
+            <template if:true={showExecuteButton}>
+                <lightning-button
+                    label={executeButtonLabel}
+                    variant="brand"
+                    icon-name="utility:play"
+                    onclick={handleExecuteAll}
+                    disabled={executeDisabled}
+                    class="execute-button"
+                ></lightning-button>
+            </template>
+        </div>
+
+        <template if:true={isLoading}>
+            <div class="loading-container">
+                <lightning-spinner alternative-text="Loading findings" size="small"></lightning-spinner>
+            </div>
+        </template>
+
+        <template if:false={isLoading}>
+            <template if:false={hasFindings}>
+                <p class="empty-state">No findings for this scan - nothing is referencing this user.</p>
+            </template>
+
+            <template for:each={findings} for:item="finding">
+                <div key={finding.rowKey} class="finding-row">
+                    <div
+                        class="finding-main"
+                        data-finding-id={finding.rowKey}
+                        onclick={handleToggleExpand}
+                        onkeydown={handleToggleExpandKeydown}
+                        role="button"
+                        tabindex="0"
+                        aria-expanded={finding.isExpanded}
+                    >
+                        <lightning-icon icon-name={finding.expandIconName} size="x-small" class="expand-chevron"></lightning-icon>
+                        <span class={finding.blockingCssClass}>{finding.blockingLabel}</span>
+                        <div class="finding-text">
+                            <h3 class="finding-name">{finding.checkLabel}</h3>
+                            <p class="finding-meta">
+                                {finding.layer} layer ·
+                                <template if:true={finding.canBrowseRecords}>
+                                    <button
+                                        type="button"
+                                        class="record-count-link"
+                                        data-object-api-name={finding.browseObjectApiName}
+                                        data-filter-field={finding.browseFilterField}
+                                        data-label={finding.checkLabel}
+                                        onclick={handleOpenRecordBrowserFromHeader}
+                                    >{finding.recordCount} record(s)</button>
+                                </template>
+                                <template if:false={finding.canBrowseRecords}>
+                                    {finding.recordCount} record(s)
+                                </template>
+                            </p>
+                        </div>
+                        <span class={finding.statusCssClass}>{finding.statusLabel}</span>
+                    </div>
+
+                    <template if:true={finding.isExpanded}>
+                    <template if:true={finding.hasObjectBreakdown}>
+                        <template if:false={finding.isPerObjectFinding}>
+                            <ul class="object-breakdown">
+                                <template for:each={finding.objectBreakdown} for:item="entry">
+                                    <li key={entry.objectApiName} class="object-breakdown-item">
+                                        <span class="object-breakdown-label">{entry.objectLabel}</span>
+                                        <template if:true={entry.canBrowseRecords}>
+                                            <button
+                                                type="button"
+                                                class="record-count-link object-breakdown-count"
+                                                data-object-api-name={entry.browseObjectApiName}
+                                                data-filter-field={entry.browseFilterField}
+                                                data-label={entry.objectLabel}
+                                                onclick={handleOpenRecordBrowser}
+                                            >{entry.recordCount}</button>
+                                        </template>
+                                        <template if:false={entry.canBrowseRecords}>
+                                            <span class="object-breakdown-count">{entry.recordCount}</span>
+                                        </template>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+
+                        <template if:true={finding.isPerObjectFinding}>
+                            <ul class="object-action-list">
+                                <template for:each={finding.objectBreakdown} for:item="entry">
+                                    <li key={entry.rowKey} class="object-action-row">
+                                        <div class="object-action-header">
+                                            <span class="object-breakdown-label">{entry.objectLabel}</span>
+                                            <template if:true={entry.canBrowseRecords}>
+                                                <button
+                                                    type="button"
+                                                    class="record-count-link object-breakdown-count"
+                                                    data-object-api-name={entry.browseObjectApiName}
+                                                    data-filter-field={entry.browseFilterField}
+                                                    data-label={entry.objectLabel}
+                                                    onclick={handleOpenRecordBrowser}
+                                                >{entry.recordCount} record(s)</button>
+                                            </template>
+                                            <template if:false={entry.canBrowseRecords}>
+                                                <span class="object-breakdown-count">{entry.recordCount} record(s)</span>
+                                            </template>
+                                            <span class={entry.statusCssClass}>{entry.statusLabel}</span>
+                                        </div>
+
+                                        <template if:true={finding.showPerObjectActions}>
+                                            <template if:true={entry.needsPlanning}>
+                                                <div class="object-action-controls">
+                                                    <lightning-combobox
+                                                        label="Action"
+                                                        variant="label-hidden"
+                                                        options={entry.objectActionTypeOptions}
+                                                        value={entry.draftActionType}
+                                                        data-finding-id={finding.findingId}
+                                                        data-object-api-name={entry.objectApiName}
+                                                        onchange={handleObjectActionTypeChange}
+                                                        class="action-type-select"
+                                                    ></lightning-combobox>
+                                                    <template if:true={entry.isReassignSelected}>
+                                                        <lightning-record-picker
+                                                            label="Target user"
+                                                            variant="label-hidden"
+                                                            placeholder="Reassign to…"
+                                                            object-api-name="User"
+                                                            data-finding-id={finding.findingId}
+                                                            data-object-api-name={entry.objectApiName}
+                                                            onchange={handleObjectTargetUserChange}
+                                                            class="target-user-picker"
+                                                        ></lightning-record-picker>
+                                                    </template>
+                                                    <template if:false={entry.isIgnoreSelected}>
+                                                        <lightning-button
+                                                            label="Plan"
+                                                            variant={entry.planButtonVariant}
+                                                            data-finding-id={finding.findingId}
+                                                            data-object-api-name={entry.objectApiName}
+                                                            data-object-label={entry.objectLabel}
+                                                            data-record-count={entry.recordCount}
+                                                            onclick={handlePlanObjectAction}
+                                                            disabled={entry.isPlanning}
+                                                            class="plan-button"
+                                                        ></lightning-button>
+                                                    </template>
+                                                    <template if:true={entry.isIgnoreSelected}>
+                                                        <lightning-button
+                                                            label="Ignore"
+                                                            variant="neutral"
+                                                            data-finding-id={finding.findingId}
+                                                            data-object-api-name={entry.objectApiName}
+                                                            data-object-label={entry.objectLabel}
+                                                            data-record-count={entry.recordCount}
+                                                            onclick={handleIgnoreObjectAction}
+                                                            disabled={entry.isIgnoring}
+                                                            class="ignore-button"
+                                                        ></lightning-button>
+                                                    </template>
+                                                </div>
+                                                <template if:true={entry.showBackupAdvisory}>
+                                                    <p class="backup-advisory">
+                                                        <lightning-icon icon-name="utility:info" size="xx-small"></lightning-icon>
+                                                        {entry.backupAdvisoryMessage}
+                                                    </p>
+                                                </template>
+                                                <template if:true={entry.accessMessage}>
+                                                    <p class={entry.accessNoteCssClass}>
+                                                        <lightning-icon icon-name={entry.accessIconName} size="xx-small"></lightning-icon>
+                                                        {entry.accessMessage}
+                                                    </p>
+                                                </template>
+                                            </template>
+                                        </template>
+
+                                        <template if:true={entry.hasFailedAction}>
+                                            <p class="error-note">
+                                                <lightning-icon icon-name="utility:error" size="xx-small" variant="error"></lightning-icon>
+                                                {entry.plannedActionError}
+                                            </p>
+                                        </template>
+
+                                        <template if:true={entry.showCancelButton}>
+                                            <lightning-button
+                                                label="Cancel Planned Action"
+                                                variant="neutral"
+                                                icon-name="utility:close"
+                                                data-action-id={entry.plannedActionId}
+                                                onclick={handleCancel}
+                                                disabled={entry.isCancelling}
+                                                class="cancel-button object-row-button"
+                                            ></lightning-button>
+                                        </template>
+
+                                        <template if:true={entry.showRevertButton}>
+                                            <lightning-button
+                                                label="Revert"
+                                                variant="destructive-text"
+                                                icon-name="utility:undo"
+                                                data-action-id={entry.plannedActionId}
+                                                onclick={handleRevert}
+                                                disabled={entry.isReverting}
+                                                class="revert-button object-row-button"
+                                            ></lightning-button>
+                                        </template>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                    </template>
+
+                    <template if:true={finding.cleanMessage}>
+                        <p class="clean-note">{finding.cleanMessage}</p>
+                    </template>
+
+                    <template if:true={finding.pendingMessage}>
+                        <p class="pending-note">{finding.pendingMessage}</p>
+                    </template>
+
+                    <template if:true={finding.isOpen}>
+                        <div class="finding-actions">
+                            <template if:true={finding.handlerNote}>
+                                <p class="handler-note">{finding.handlerNote}</p>
+                            </template>
+                            <lightning-combobox
+                                label="Action"
+                                variant="label-hidden"
+                                options={finding.actionTypeOptions}
+                                value={finding.draftActionType}
+                                data-finding-id={finding.findingId}
+                                onchange={handleActionTypeChange}
+                                class="action-type-select"
+                            ></lightning-combobox>
+                            <template if:true={finding.isReassignSelected}>
+                                <lightning-record-picker
+                                    label="Target user"
+                                    variant="label-hidden"
+                                    placeholder="Reassign to…"
+                                    object-api-name="User"
+                                    data-finding-id={finding.findingId}
+                                    onchange={handleTargetUserChange}
+                                    class="target-user-picker"
+                                ></lightning-record-picker>
+                            </template>
+                            <template if:false={finding.isIgnoreSelected}>
+                                <lightning-button
+                                    label="Plan"
+                                    variant="neutral"
+                                    data-finding-id={finding.findingId}
+                                    data-check-label={finding.checkLabel}
+                                    data-record-count={finding.recordCount}
+                                    onclick={handlePlan}
+                                    class="plan-button"
+                                ></lightning-button>
+                            </template>
+                            <template if:true={finding.isIgnoreSelected}>
+                                <lightning-button
+                                    label="Ignore"
+                                    variant="neutral"
+                                    data-finding-id={finding.findingId}
+                                    onclick={handleIgnore}
+                                    disabled={finding.isIgnoring}
+                                    class="ignore-button"
+                                ></lightning-button>
+                            </template>
+                            <template if:true={finding.showBackupAdvisory}>
+                                <p class="backup-advisory">
+                                    <lightning-icon icon-name="utility:info" size="xx-small"></lightning-icon>
+                                    {finding.backupAdvisoryMessage}
+                                </p>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template if:true={finding.isPlanned}>
+                        <p class="planned-note">
+                            <lightning-icon icon-name="utility:clock" size="xx-small"></lightning-icon>
+                            {finding.plannedActionType} planned - will run on "Execute Planned Actions".
+                        </p>
+                    </template>
+
+                    <template if:true={finding.showCancelButton}>
+                        <div class="revert-row">
+                            <lightning-button
+                                label="Cancel Planned Action"
+                                variant="neutral"
+                                icon-name="utility:close"
+                                data-action-id={finding.plannedActionId}
+                                onclick={handleCancel}
+                                disabled={finding.isCancelling}
+                                class="cancel-button"
+                            ></lightning-button>
+                        </div>
+                    </template>
+
+                    <template if:true={finding.hasFailedAction}>
+                        <p class="error-note">
+                            <lightning-icon icon-name="utility:error" size="xx-small" variant="error"></lightning-icon>
+                            {finding.plannedActionError}
+                        </p>
+                    </template>
+
+                    <template if:true={finding.showRevertButton}>
+                        <div class="revert-row">
+                            <lightning-button
+                                label="Revert"
+                                variant="destructive-text"
+                                icon-name="utility:undo"
+                                data-action-id={finding.plannedActionId}
+                                onclick={handleRevert}
+                                disabled={finding.isReverting}
+                                class="revert-button"
+                            ></lightning-button>
+                        </div>
+                    </template>
+                    </template>
+                </div>
+            </template>
+        </template>
+
+        <template if:true={pendingConfirm}>
+            <div class="delete-confirm-overlay">
+                <div class="delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+                    <div class="delete-confirm-header">
+                        <lightning-icon icon-name="utility:warning" size="small" variant="warning"></lightning-icon>
+                        <h2 id="confirm-title" class="delete-confirm-title">{pendingConfirm.title}</h2>
+                    </div>
+                    <p class="delete-confirm-message">{pendingConfirm.message}</p>
+                    <div class="delete-confirm-actions">
+                        <lightning-button
+                            label="Cancel"
+                            variant="neutral"
+                            onclick={handleCancelConfirm}
+                            class="delete-cancel-button"
+                        ></lightning-button>
+                        <lightning-button
+                            label={pendingConfirm.confirmLabel}
+                            variant={pendingConfirm.confirmVariant}
+                            onclick={handleConfirmProceed}
+                            class="delete-confirm-button"
+                        ></lightning-button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

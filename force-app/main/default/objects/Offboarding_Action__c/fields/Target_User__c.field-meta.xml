@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Target_User__c</fullName>
+    <label>Target User</label>
+    <description>User records are reassigned to when Action_Type__c is Reassign or Replace.</description>
+    <type>Lookup</type>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Offboarding Actions (Target)</relationshipLabel>
+    <relationshipName>Offboarding_Actions_Target</relationshipName>
+    <required>false</required>
+    <deleteConstraint>SetNull</deleteConstraint>
+</CustomField>

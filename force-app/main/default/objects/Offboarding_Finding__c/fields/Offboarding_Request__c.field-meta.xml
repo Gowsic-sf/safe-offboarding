@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Offboarding_Request__c</fullName>
+    <label>Offboarding Request</label>
+    <type>MasterDetail</type>
+    <referenceTo>Offboarding_Request__c</referenceTo>
+    <relationshipLabel>Offboarding Findings</relationshipLabel>
+    <relationshipName>Offboarding_Findings</relationshipName>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+</CustomField>

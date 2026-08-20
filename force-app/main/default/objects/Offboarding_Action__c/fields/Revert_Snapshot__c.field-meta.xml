@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Revert_Snapshot__c</fullName>
+    <label>Revert Snapshot</label>
+    <type>LongTextArea</type>
+    <length>131072</length>
+    <visibleLines>5</visibleLines>
+    <required>false</required>
+    <description>JSON captured by the remediation handler at execution time, describing the pre-change state needed to reverse this action. Null means the action cannot be reverted - either it made no data change (e.g. Ignore), or the change set was too large to snapshot safely.</description>
+</CustomField>

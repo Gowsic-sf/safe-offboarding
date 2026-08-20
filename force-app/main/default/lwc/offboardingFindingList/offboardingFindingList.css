@@ -1,0 +1,378 @@
+:host {
+    display: block;
+}
+
+.finding-list {
+    margin-top: 0.5rem;
+}
+
+.list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.875rem;
+}
+
+.list-title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--so-text, #14181b);
+    margin: 0;
+}
+
+.loading-container {
+    display: flex;
+    justify-content: center;
+    padding: 2rem 0;
+}
+
+.empty-state {
+    font-size: 0.8125rem;
+    color: var(--so-text-secondary, #6b7280);
+    padding: 1.5rem 0;
+    text-align: center;
+}
+
+.finding-row {
+    background: var(--so-surface, #ffffff);
+    border: 1px solid var(--so-border, #e7eae8);
+    border-radius: 0.875rem;
+    padding: 1rem 1.125rem;
+    margin-bottom: 0.75rem;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.finding-row:hover {
+    box-shadow: var(--so-shadow, 0 1px 3px rgba(16, 24, 20, 0.08));
+    border-color: var(--so-brand, #1f8a5f);
+}
+
+.finding-main {
+    display: flex;
+    /* flex-start, not center: finding-text is two lines (title + meta), so
+       centering the single-line badge pills against that whole block put
+       them floating between the two lines instead of level with the title -
+       flex-start anchors both badges to the title's own line. */
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.finding-main:hover .finding-name {
+    color: var(--so-brand, #1f8a5f);
+}
+
+.expand-chevron {
+    flex-shrink: 0;
+    margin-top: 0.0625rem;
+    color: var(--so-text-secondary, #6b7280);
+}
+
+.finding-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.finding-name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--so-text, #14181b);
+    margin: 0;
+}
+
+.finding-meta {
+    font-size: 0.75rem;
+    color: var(--so-text-secondary, #6b7280);
+    margin: 0.125rem 0 0 0;
+}
+
+.record-count-link {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--so-active, #2563eb);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.record-count-link:hover {
+    color: var(--so-brand-dark, #146b48);
+}
+
+.blocking-flag {
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+}
+
+.blocking-yes {
+    background: var(--so-fail-bg, #fbeae8);
+    color: var(--so-fail, #c0392b);
+}
+
+.blocking-no {
+    background: var(--so-neutral-bg, #f1f2f1);
+    color: var(--so-neutral, #6b7280);
+}
+
+.status-badge {
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+}
+
+.badge-open {
+    background: var(--so-neutral-bg, #f1f2f1);
+    color: var(--so-neutral, #6b7280);
+}
+
+.badge-planned {
+    background: var(--so-active-bg, #eaf1fd);
+    color: var(--so-active, #2563eb);
+}
+
+.badge-resolved {
+    background: var(--so-pass-bg, #e7f5ee);
+    color: var(--so-pass, #1f8a5f);
+}
+
+.badge-ignored {
+    background: var(--so-neutral-bg, #f1f2f1);
+    color: var(--so-neutral, #6b7280);
+}
+
+.badge-clean {
+    background: var(--so-pass-bg, #e7f5ee);
+    color: var(--so-pass, #1f8a5f);
+}
+
+.badge-pending {
+    background: var(--so-neutral-bg, #f1f2f1);
+    color: var(--so-neutral, #6b7280);
+}
+
+.object-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 0.75rem;
+    list-style: none;
+    margin: 0.5rem 0 0 0;
+    padding: 0.625rem 0.75rem;
+    background: var(--so-bg, #f6f8f7);
+    border-radius: 0.625rem;
+}
+
+.object-breakdown-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3125rem;
+    font-size: 0.75rem;
+}
+
+.object-breakdown-label {
+    color: var(--so-text-secondary, #6b7280);
+}
+
+.object-breakdown-count {
+    color: var(--so-text, #14181b);
+    font-weight: 700;
+}
+
+/* Wins over the plain .object-breakdown-count rule above regardless of
+   declaration order, since a breakdown row's count is either that plain
+   span or this linked button, never both - see offboardingFindingList.js's
+   canBrowseRecords branch. */
+.object-breakdown-count.record-count-link {
+    color: var(--so-active, #2563eb);
+    font-weight: 700;
+}
+
+.clean-note {
+    font-size: 0.75rem;
+    color: var(--so-pass, #1f8a5f);
+    margin: 0.5rem 0 0 0;
+}
+
+.pending-note {
+    font-size: 0.75rem;
+    color: var(--so-text-secondary, #6b7280);
+    font-style: italic;
+    margin: 0.5rem 0 0 0;
+}
+
+.finding-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-top: 0.875rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--so-border, #eef0ef);
+    flex-wrap: wrap;
+}
+
+.handler-note {
+    font-size: 0.75rem;
+    color: var(--so-warning, #b7791f);
+    margin: 0 0 0.375rem 0;
+    flex-basis: 100%;
+}
+
+.backup-advisory {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--so-text-secondary, #6b7280);
+    font-style: italic;
+    margin: 0.5rem 0 0 0;
+    flex-basis: 100%;
+}
+
+.action-type-select {
+    width: 10rem;
+}
+
+.target-user-picker {
+    width: 16rem;
+}
+
+.planned-note {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--so-active, #2563eb);
+    margin: 0.625rem 0 0 0;
+}
+
+.error-note {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--so-fail, #c0392b);
+    margin: 0.625rem 0 0 0;
+}
+
+.revert-row {
+    margin-top: 0.625rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--so-border, #eef0ef);
+}
+
+.object-action-list {
+    list-style: none;
+    margin: 0.625rem 0 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.object-action-row {
+    background: var(--so-bg, #f6f8f7);
+    border: 1px solid var(--so-border, #e7eae8);
+    border-radius: 0.625rem;
+    padding: 0.75rem 0.875rem;
+}
+
+.object-action-header {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-wrap: wrap;
+}
+
+.object-action-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-wrap: wrap;
+    margin-top: 0.625rem;
+}
+
+.object-row-button {
+    margin-top: 0.625rem;
+}
+
+.access-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--so-warning, #b7791f);
+    margin: 0.5rem 0 0 0;
+}
+
+.access-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--so-text-secondary, #6b7280);
+    font-style: italic;
+    margin: 0.5rem 0 0 0;
+}
+
+.delete-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 24, 27, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9000;
+    padding: 1.5rem;
+}
+
+.delete-confirm-dialog {
+    background: var(--so-surface, #ffffff);
+    border-radius: var(--so-radius-card, 1rem);
+    box-shadow: 0 12px 32px rgba(16, 24, 20, 0.24);
+    max-width: 26rem;
+    width: 100%;
+    padding: 1.5rem;
+}
+
+.delete-confirm-header {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-bottom: 0.75rem;
+}
+
+.delete-confirm-title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--so-text, #14181b);
+    margin: 0;
+}
+
+.delete-confirm-message {
+    font-size: 0.875rem;
+    color: var(--so-text-secondary, #6b7280);
+    line-height: 1.5;
+    margin: 0 0 1.25rem 0;
+}
+
+.delete-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.625rem;
+}

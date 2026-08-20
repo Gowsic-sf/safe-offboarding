@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Target_Object_Type__c</fullName>
+    <label>Target Object Type</label>
+    <type>Text</type>
+    <length>255</length>
+    <required>false</required>
+    <description>sObject API name this action is scoped to, when a finding spans multiple object types (Record_Ownership, Manual_Shares) and the admin planned a separate action per object - e.g. reassigning Account records to one user and Opportunity records to another. Null means the action covers every object in the finding's Detail_JSON__c, the original one-action-per-finding behavior.</description>
+</CustomField>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Migration_Target_User__c</fullName>
+    <label>Migration Target User</label>
+    <description>Set only for a migration-mode scan (source user -&gt; target user, via the Migrate User tab) - blank for a plain offboarding scan. When set, this request's findings are additionally assessed for whether each one can be automatically reassigned to this specific user.</description>
+    <type>Lookup</type>
+    <referenceTo>User</referenceTo>
+    <relationshipLabel>Migration Target Of Offboarding Requests</relationshipLabel>
+    <relationshipName>Migration_Target_Offboarding_Requests</relationshipName>
+    <required>false</required>
+    <deleteConstraint>SetNull</deleteConstraint>
+</CustomField>

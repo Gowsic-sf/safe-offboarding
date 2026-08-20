@@ -1,0 +1,136 @@
+<template>
+    <div class="action-history">
+        <template if:true={isLoading}>
+            <div class="loading-container">
+                <lightning-spinner alternative-text="Loading action history" size="small"></lightning-spinner>
+            </div>
+        </template>
+
+        <template if:false={isLoading}>
+            <template if:false={hasHistory}>
+                <p class="empty-state">No remediation actions have run yet for this user.</p>
+            </template>
+
+            <template if:true={hasHistory}>
+                <lightning-input
+                    type="search"
+                    label="Search action history"
+                    variant="label-hidden"
+                    placeholder="Search by check, action, or status…"
+                    value={searchTerm}
+                    onchange={handleSearchChange}
+                    class="history-search"
+                ></lightning-input>
+
+                <template if:true={hasNoSearchMatches}>
+                    <p class="empty-state">No actions match your search.</p>
+                </template>
+            </template>
+
+            <template for:each={displayedRows} for:item="row">
+                <div key={row.rowKey} class="history-row">
+                    <div class="history-main">
+                        <span class={row.statusCssClass}>{row.statusLabel}</span>
+                        <div class="history-text">
+                            <p class="history-label">{row.checkLabel} · {row.actionType}{row.objectSuffix}</p>
+                            <p class="history-meta">
+                                <template if:true={row.canBrowseRecords}>
+                                    <button
+                                        type="button"
+                                        class="record-count-link"
+                                        data-object-api-name={row.browseObjectApiName}
+                                        data-filter-field={row.browseFilterField}
+                                        data-filter-value={row.browseFilterValue}
+                                        data-label={row.checkLabel}
+                                        onclick={handleOpenRecordBrowser}
+                                    >{row.recordsAffected} record(s)</button>
+                                </template>
+                                <template if:false={row.canBrowseRecords}>
+                                    {row.recordsAffected} record(s)
+                                </template>
+                                ·
+                                <lightning-formatted-date-time
+                                    value={row.executedAt}
+                                    year="numeric"
+                                    month="short"
+                                    day="numeric"
+                                    hour="2-digit"
+                                    minute="2-digit"
+                                ></lightning-formatted-date-time>
+                            </p>
+                        </div>
+                    </div>
+
+                    <template if:true={row.showFailureDetailLink}>
+                        <p class="error-note">
+                            <lightning-icon icon-name="utility:error" size="xx-small" variant="error"></lightning-icon>
+                            <button
+                                type="button"
+                                class="failure-detail-link"
+                                data-action-id={row.actionId}
+                                data-label={row.checkLabel}
+                                onclick={handleOpenFailureDetails}
+                            >{row.failureDetailCount} record(s) failed - view reasons</button>
+                        </p>
+                    </template>
+
+                    <template if:true={row.showInlineError}>
+                        <p class="error-note">
+                            <lightning-icon icon-name="utility:error" size="xx-small" variant="error"></lightning-icon>
+                            {row.errorMessage}
+                        </p>
+                    </template>
+
+                    <template if:true={row.showRevertButton}>
+                        <div class="revert-row">
+                            <lightning-button
+                                label="Revert"
+                                variant="destructive-text"
+                                icon-name="utility:undo"
+                                data-action-id={row.actionId}
+                                onclick={handleRevert}
+                                disabled={row.isReverting}
+                                class="revert-button"
+                            ></lightning-button>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <template if:true={hasMoreRows}>
+                <lightning-button
+                    label="Load More"
+                    variant="neutral"
+                    onclick={handleLoadMore}
+                    class="load-more-button"
+                ></lightning-button>
+            </template>
+        </template>
+
+        <template if:true={pendingConfirm}>
+            <div class="delete-confirm-overlay">
+                <div class="delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+                    <div class="delete-confirm-header">
+                        <lightning-icon icon-name="utility:warning" size="small" variant="warning"></lightning-icon>
+                        <h2 id="confirm-title" class="delete-confirm-title">{pendingConfirm.title}</h2>
+                    </div>
+                    <p class="delete-confirm-message">{pendingConfirm.message}</p>
+                    <div class="delete-confirm-actions">
+                        <lightning-button
+                            label="Cancel"
+                            variant="neutral"
+                            onclick={handleCancelConfirm}
+                            class="delete-cancel-button"
+                        ></lightning-button>
+                        <lightning-button
+                            label={pendingConfirm.confirmLabel}
+                            variant={pendingConfirm.confirmVariant}
+                            onclick={handleConfirmProceed}
+                            class="delete-confirm-button"
+                        ></lightning-button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>
